@@ -1,0 +1,141 @@
+{
+  "name": "Oussama 莫泰",
+  "role": "Full-Stack Web Developer",
+  "headline": "I build websites, e-commerce stores, and custom platforms for businesses.",
+  "bio": "I’m Oussama, a full-stack web developer. I build websites, e-commerce stores, and custom platforms, from the interface to the backend and database. My computer science background and hands-on work in international trade shape how I approach a project. I start by understanding the business and the people using it, then build around the work they need to get done.",
+  "locale": "en",
+  "portraitImage": "/portfolio/profile/oussama-portrait-hd.webp",
+  "portraitAlt": "Oussama Mountahi wearing a black suit and tie",
+  "contact": {
+    "email": "oussamamth94@gmail.com",
+    "whatsAppPhone": "+8617757177429",
+    "weChatContactNumber": "+8617757177429",
+    "weChatId": null,
+    "weChatQrImage": null
+  },
+  "skills": {
+    "frontEnd": [
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "TypeScript",
+      "React",
+      "Next.js"
+    ],
+    "backEnd": [
+      "TypeScript",
+      "Python",
+      "C#",
+      "APIs"
+    ],
+    "data": [
+      "PostgreSQL",
+      "MySQL"
+    ]
+  },
+  "projects": [
+    {
+      "slug": "chuan-lux",
+      "title": "Chuān LUX",
+      "category": "E-commerce",
+      "summary": "An editorial storefront for a four-piece luxury womenswear collection.",
+      "description": "Between Banks is a fashion storefront concept that pairs campaign photography with a collection grid, individual garment pages, and an editorial journal.",
+      "highlights": [
+        "Collection browsing",
+        "Garment detail pages",
+        "Editorial journal",
+        "Saved pieces"
+      ],
+      "mediaKind": "website-screenshot",
+      "alt": "Chuān LUX website with two Between Banks campaign portraits and collection navigation",
+      "previewImage": "/portfolio/projects/chuan-lux.webp",
+      "externalUrl": null,
+      "externalLinkKind": null,
+      "technologies": [],
+      "order": 1,
+      "status": "published"
+    },
+    {
+      "slug": "oxabm-eu",
+      "title": "OXABM-EU",
+      "category": "E-commerce",
+      "summary": "A coastal knitwear storefront with an editorial homepage and a structured product catalog.",
+      "description": "Atlantic Standard brings four knit silhouettes and twelve colorways into one collection, with category browsing and a Field Notes journal.",
+      "highlights": [
+        "Category routes",
+        "Twelve colorways",
+        "Product details",
+        "Field Notes journal"
+      ],
+      "mediaKind": "website-screenshot",
+      "alt": "OXABM-EU storefront hero with two models on a coastal walkway and bold white lettering",
+      "previewImage": "/portfolio/projects/oxabm-eu.webp",
+      "externalUrl": null,
+      "externalLinkKind": null,
+      "technologies": [],
+      "order": 2,
+      "status": "published"
+    },
+    {
+      "slug": "shui-hao",
+      "title": "Shui Hao",
+      "category": "Brand website",
+      "summary": "A fruit soda site built around four flavors and a build-your-own six-pack.",
+      "description": "Shui Hao pairs a bold beverage identity with product storytelling and an interactive six-pack selection concept.",
+      "highlights": [
+        "Flavor catalog",
+        "Campaign homepage",
+        "Six-pack selector"
+      ],
+      "mediaKind": "project-artwork",
+      "alt": "Shui Hao grapefruit soda pouring from its can into a glass of ice",
+      "previewImage": "/portfolio/projects/shui-hao.webp",
+      "externalUrl": null,
+      "externalLinkKind": null,
+      "technologies": [],
+      "order": 3,
+      "status": "published"
+    },
+    {
+      "slug": "dian-mo",
+      "title": "Dian Mo",
+      "category": "Product website",
+      "summary": "A single-product showcase for a matte-black electric dirt bike.",
+      "description": "Dian Mo is a focused product website concept with a rider-led campaign, a full bike profile, and a clear route to make an inquiry.",
+      "highlights": [
+        "Single-product homepage",
+        "Bike details",
+        "Inquiry flow"
+      ],
+      "mediaKind": "project-artwork",
+      "alt": "Helmeted rider on a matte-black Dian Mo electric dirt bike in a pale studio",
+      "previewImage": "/portfolio/projects/dian-mo.webp",
+      "externalUrl": null,
+      "externalLinkKind": null,
+      "technologies": [],
+      "order": 4,
+      "status": "published"
+    },
+    {
+      "slug": "re-cha",
+      "title": "Rè chá",
+      "category": "E-commerce",
+      "summary": "A tea storefront concept with three blends and a Discovery Set.",
+      "description": "Rè chá uses color-coded packaging, tasting notes and a brewing guide to help people explore the tea range.",
+      "highlights": [
+        "Filterable tea catalog",
+        "Discovery Set",
+        "Tasting guide",
+        "Saved bag"
+      ],
+      "mediaKind": "project-artwork",
+      "alt": "Three Rè chá tea pouches and a fresh cup of tea against plum-colored studio styling",
+      "previewImage": "/portfolio/projects/re-cha.webp",
+      "externalUrl": null,
+      "externalLinkKind": null,
+      "technologies": [],
+      "order": 5,
+      "status": "published"
+    }
+  ]
+}
