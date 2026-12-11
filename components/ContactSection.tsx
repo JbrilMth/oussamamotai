@@ -1,10 +1,32 @@
 "use client";
 
 import Image from "next/image";
-import { ArrowUpRight, Check, Copy, Mail, MessageCircle, X } from "lucide-react";
+import { Check, Copy, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { ContactSettings } from "@/lib/types";
 import { formatDisplayPhone, toWhatsAppHref } from "@/lib/validation";
+
+function MaskedBrandIcon({ src }: { src: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className="block h-9 w-9 bg-current lg:h-[38px] lg:w-[38px] xl:h-[45px] xl:w-[45px]"
+      style={{
+        maskImage: `url('${src}')`,
+        WebkitMaskImage: `url('${src}')`,
+        maskPosition: "center",
+        WebkitMaskPosition: "center",
+        maskSize: "contain",
+        WebkitMaskSize: "contain",
+        maskRepeat: "no-repeat",
+        WebkitMaskRepeat: "no-repeat",
+      }}
+    />
+  );
+}
+
+const ICON_BUTTON_CLASS =
+  "inline-flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center border border-hairline-strong bg-frame text-ink transition-colors duration-150 hover:border-crimson hover:text-crimson focus-visible:border-crimson focus-visible:text-crimson focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson motion-reduce:transition-none lg:h-[76px] lg:w-[76px] xl:h-24 xl:w-24";
 
 export function ContactSection({ contact }: { contact: ContactSettings }) {
   const [wechatOpen, setWechatOpen] = useState(false);
@@ -13,7 +35,6 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const whatsAppHref = toWhatsAppHref(contact.whatsAppPhone);
-  const whatsAppDisplay = formatDisplayPhone(contact.whatsAppPhone);
   const email = contact.email?.trim() || null;
   const wechatNumber = contact.weChatContactNumber?.trim()
     ? formatDisplayPhone(contact.weChatContactNumber)
@@ -63,7 +84,7 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
     wechatTriggerRef.current?.focus();
   }
 
-  const visibleChannelCount = [whatsAppHref, email, hasWeChat].filter(
+  const visibleChannelCount = [whatsAppHref, hasWeChat, email].filter(
     Boolean
   ).length;
 
@@ -74,8 +95,8 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
       className="scroll-mt-6 border-t border-hairline bg-surface"
     >
       <div className="px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-6">
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
+          <div className="lg:col-span-7">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-crimson">
               Contact
             </p>
@@ -92,31 +113,22 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
             </p>
           </div>
 
-          <div className="lg:col-span-6">
+          <div className="flex justify-center lg:col-span-5 lg:mt-11 lg:justify-center xl:mt-2 xl:pr-10">
             {visibleChannelCount > 0 && (
-              <div className="grid gap-px border border-hairline bg-hairline sm:grid-cols-3">
+              <div
+                aria-label="Direct contact channels"
+                className="flex items-center gap-3.5 lg:gap-6 xl:gap-10"
+              >
                 {whatsAppHref && (
                   <a
                     href={whatsAppHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group flex flex-col justify-between bg-frame p-6 transition-colors hover:bg-surface-elevated"
+                    aria-label="Message Oussama on WhatsApp (opens in new tab)"
+                    title="WhatsApp"
+                    className={ICON_BUTTON_CLASS}
                   >
-                    <div className="flex items-center justify-between text-crimson">
-                      <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                      <ArrowUpRight
-                        className="h-4 w-4 text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-crimson"
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <div className="mt-8">
-                      <span className="block text-sm font-semibold uppercase tracking-[0.08em] text-ink">
-                        WhatsApp
-                      </span>
-                      <span className="mt-1 block text-xs text-muted">
-                        {whatsAppDisplay}
-                      </span>
-                    </div>
+                    <MaskedBrandIcon src="/portfolio/contact/whatsapp.svg" />
                   </a>
                 )}
 
@@ -125,47 +137,24 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
                     ref={wechatTriggerRef}
                     type="button"
                     onClick={() => setWechatOpen(true)}
+                    aria-label="View WeChat contact details"
                     aria-haspopup="dialog"
                     aria-expanded={wechatOpen}
-                    className="group flex flex-col justify-between bg-frame p-6 text-left transition-colors hover:bg-surface-elevated"
+                    title="WeChat"
+                    className={ICON_BUTTON_CLASS}
                   >
-                    <div className="flex items-center justify-between text-crimson">
-                      <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                      <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-muted group-hover:text-crimson">
-                        Details
-                      </span>
-                    </div>
-                    <div className="mt-8">
-                      <span className="block text-sm font-semibold uppercase tracking-[0.08em] text-ink">
-                        WeChat
-                      </span>
-                      <span className="mt-1 block text-xs text-muted">
-                        {wechatNumber || contact.weChatId || "View WeChat info"}
-                      </span>
-                    </div>
+                    <MaskedBrandIcon src="/portfolio/contact/wechat.svg" />
                   </button>
                 )}
 
                 {email && (
                   <a
                     href={`mailto:${email}`}
-                    className="group flex flex-col justify-between bg-frame p-6 transition-colors hover:bg-surface-elevated"
+                    aria-label="Send an email via Gmail"
+                    title="Gmail"
+                    className={ICON_BUTTON_CLASS}
                   >
-                    <div className="flex items-center justify-between text-crimson">
-                      <Mail className="h-5 w-5" aria-hidden="true" />
-                      <ArrowUpRight
-                        className="h-4 w-4 text-muted transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-crimson"
-                        aria-hidden="true"
-                      />
-                    </div>
-                    <div className="mt-8">
-                      <span className="block text-sm font-semibold uppercase tracking-[0.08em] text-ink">
-                        Gmail
-                      </span>
-                      <span className="mt-1 block break-all text-xs text-muted">
-                        {email}
-                      </span>
-                    </div>
+                    <MaskedBrandIcon src="/portfolio/contact/gmail.svg" />
                   </a>
                 )}
               </div>

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowDownRight } from "lucide-react";
 import { BrandName } from "@/components/BrandName";
 import { ContactSection } from "@/components/ContactSection";
-import { ProjectCard } from "@/components/ProjectCard";
+import { SelectedWorkAccordion } from "@/components/SelectedWorkAccordion";
 import { ServicesSection } from "@/components/ServicesSection";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -39,18 +39,6 @@ export default async function HomePage() {
     settings.skills.data.length > 0
       ? settings.skills.data
       : ["PostgreSQL", "MySQL"];
-
-  const oxabmProject = projects.find((p) => p.slug === "oxabm-eu");
-  const featuredBannerImage =
-    oxabmProject?.previewImage || "/portfolio/projects/oxabm-eu.webp";
-  const featuredBannerAlt =
-    oxabmProject?.alt ||
-    "OXABM-EU storefront hero with two models on a coastal walkway and bold white lettering";
-  const featuredBannerWidth = oxabmProject?.previewWidth ?? 1886;
-  const featuredBannerHeight = oxabmProject?.previewHeight ?? 876;
-  const featuredIsScreenshot = oxabmProject
-    ? oxabmProject.mediaKind === "website-screenshot"
-    : true;
 
   return (
     <div className="min-h-screen bg-outer px-2.5 py-2.5 text-ink sm:px-5 sm:py-5 lg:px-9 lg:py-9 xl:px-11 xl:py-11">
@@ -190,10 +178,9 @@ export default async function HomePage() {
                   {/* Grouped skills with thin red rules */}
                   <div className="space-y-6 md:col-span-6">
                     <div>
-                      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-ink">
-                        <span>Front End</span>
-                        <span className="font-mono text-dim">01</span>
-                      </div>
+                      <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink">
+                        Front End
+                      </h3>
                       <div
                         aria-hidden="true"
                         className="mt-2 h-[1.5px] w-full bg-hairline"
@@ -206,10 +193,9 @@ export default async function HomePage() {
                     </div>
 
                     <div>
-                      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-ink">
-                        <span>Back End &amp; APIs</span>
-                        <span className="font-mono text-dim">02</span>
-                      </div>
+                      <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink">
+                        Back End &amp; APIs
+                      </h3>
                       <div
                         aria-hidden="true"
                         className="mt-2 h-[1.5px] w-full bg-hairline"
@@ -222,10 +208,9 @@ export default async function HomePage() {
                     </div>
 
                     <div>
-                      <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.16em] text-ink">
-                        <span>Databases</span>
-                        <span className="font-mono text-dim">03</span>
-                      </div>
+                      <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink">
+                        Databases
+                      </h3>
                       <div
                         aria-hidden="true"
                         className="mt-2 h-[1.5px] w-full bg-hairline"
@@ -274,65 +259,48 @@ export default async function HomePage() {
           {/* 4. SERVICES */}
           <ServicesSection projects={projects} />
 
-          {/* 5. FULL-WIDTH FEATURED PROJECT SHOWCASE */}
+          {/* 5. PORTFOLIO INTRODUCTION BANNER */}
           <section
-            aria-label="Featured campaign showcase"
+            aria-label="Portfolio introduction"
             className="border-b border-hairline bg-frame"
           >
-            {featuredIsScreenshot ? (
-              <div className="bg-surface">
-                <Image
-                  src={featuredBannerImage}
-                  alt={featuredBannerAlt}
-                  width={featuredBannerWidth}
-                  height={featuredBannerHeight}
-                  sizes="(max-width: 1360px) 100vw, 1360px"
-                  className="block h-auto w-full"
-                  unoptimized={featuredBannerImage.startsWith("/api/uploads/")}
-                />
-              </div>
-            ) : (
-              <div className="relative aspect-[16/9] w-full overflow-hidden sm:aspect-[21/9]">
-                <Image
-                  src={featuredBannerImage}
-                  alt={featuredBannerAlt}
-                  fill
-                  sizes="(max-width: 1360px) 100vw, 1360px"
-                  className="object-cover object-center"
-                  unoptimized={featuredBannerImage.startsWith("/api/uploads/")}
-                />
-              </div>
-            )}
+            <div className="bg-frame">
+              <Image
+                src="/portfolio/work/work-intro.webp"
+                alt=""
+                width={1840}
+                height={855}
+                sizes="(max-width: 1360px) 100vw, 1360px"
+                className="block h-auto w-full"
+              />
+            </div>
 
-            {/* Caption and CTA placed outside the screenshot so zero pixels are obscured */}
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-hairline bg-surface px-5 py-4 sm:px-8 sm:py-5 lg:px-10">
-              <div>
-                <span className="block font-mono text-[10px] uppercase tracking-[0.18em] text-crimson">
-                  Featured Website
-                </span>
-                <span className="font-display text-lg font-extrabold uppercase tracking-wider text-ink sm:text-xl">
-                  OXABM-EU · Coastal Storefront
-                </span>
-              </div>
+            <div className="flex flex-col items-start justify-between gap-4 border-t border-hairline bg-surface px-5 py-4 sm:flex-row sm:items-center sm:px-8 sm:py-5 lg:px-10">
+              <p className="text-sm font-medium tracking-[0.04em] text-ink sm:text-base">
+                Websites, storefronts, and web apps
+              </p>
 
               <Link
                 href="#work"
-                className="inline-flex items-center gap-1.5 border border-hairline-strong bg-frame px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:border-crimson hover:bg-crimson"
+                className="group inline-flex items-center gap-2 border border-hairline-strong bg-frame px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:border-crimson hover:bg-crimson focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
               >
                 <span>Explore Selected Work</span>
-                <ArrowDownRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <ArrowDownRight
+                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:translate-y-0.5 motion-reduce:transition-none"
+                  aria-hidden="true"
+                />
               </Link>
             </div>
           </section>
 
-          {/* 6. SELECTED WORK */}
+          {/* 6. SELECTED WORK ACCORDION */}
           <section
             id="work"
             aria-labelledby="work-heading"
-            className="scroll-mt-6 bg-frame"
+            className="scroll-mt-10 bg-frame"
           >
             <div className="px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24">
-              <div className="mx-auto max-w-2xl text-center">
+              <div className="pb-8 sm:pb-10 lg:pb-12">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-crimson">
                   Portfolio
                 </p>
@@ -342,23 +310,9 @@ export default async function HomePage() {
                 >
                   Selected Work
                 </h2>
-                <p className="mt-3 text-sm text-muted">
-                  Websites, storefronts, and product showcases built with focus
-                  on visual craft and real usability.
-                </p>
               </div>
 
-              {projects.length === 0 ? (
-                <p className="py-14 text-center text-sm text-muted">
-                  Selected projects will appear here once published.
-                </p>
-              ) : (
-                <div className="mt-12 grid grid-cols-1 gap-x-6 gap-y-10 md:grid-cols-2 lg:gap-x-8 lg:gap-y-12">
-                  {projects.map((project) => (
-                    <ProjectCard key={project.id} project={project} />
-                  ))}
-                </div>
-              )}
+              <SelectedWorkAccordion projects={projects} />
             </div>
           </section>
 
