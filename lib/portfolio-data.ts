@@ -38,5 +38,7 @@ export function revalidatePortfolio(
   revalidateTag(CACHE_TAGS.settings, { expire: 0 });
 
   revalidatePath("/");
+  revalidatePath("/en");
+  revalidatePath("/zh");
   revalidatePath("/sitemap.xml");
 }

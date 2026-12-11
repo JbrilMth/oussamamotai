@@ -26,12 +26,17 @@ interface SiteSettingsRow {
   id: string;
   name: string;
   role: string;
+  role_zh: string | null;
   headline: string;
+  headline_zh: string | null;
   bio: string;
+  bio_zh: string | null;
   education_note: string | null;
+  education_note_zh: string | null;
   locale: string;
   portrait_image: string;
   portrait_alt: string;
+  portrait_alt_zh: string | null;
   email: string | null;
   whatsapp_phone: string | null;
   wechat_contact_number: string | null;
@@ -45,16 +50,21 @@ interface ProjectRow {
   id: string;
   slug: string;
   title: string;
+  title_zh: string | null;
   category: string;
   summary: string;
+  summary_zh: string | null;
   description: string;
+  description_zh: string | null;
   highlights_json: string;
+  highlights_zh_json: string | null;
   technologies_json: string;
   media_kind: string;
   preview_image: string | null;
   preview_width: number | null;
   preview_height: number | null;
   alt: string;
+  alt_zh: string | null;
   external_url: string | null;
   external_link_kind: string | null;
   sort_order: number;
@@ -89,12 +99,17 @@ function mapSiteSettings(row: SiteSettingsRow): SiteSettings {
     id: row.id,
     name: row.name,
     role: row.role,
+    roleZh: row.role_zh ?? null,
     headline: row.headline,
+    headlineZh: row.headline_zh ?? null,
     bio: row.bio,
+    bioZh: row.bio_zh ?? null,
     educationNote: row.education_note,
+    educationNoteZh: row.education_note_zh ?? null,
     locale: row.locale,
     portraitImage: row.portrait_image,
     portraitAlt: row.portrait_alt,
+    portraitAltZh: row.portrait_alt_zh ?? null,
     contact: {
       email: row.email,
       whatsAppPhone: row.whatsapp_phone,
@@ -125,10 +140,14 @@ function mapProject(row: ProjectRow): Project {
     id: row.id,
     slug: row.slug,
     title: row.title,
+    titleZh: row.title_zh ?? null,
     category: row.category,
     summary: row.summary,
+    summaryZh: row.summary_zh ?? "",
     description: row.description,
+    descriptionZh: row.description_zh ?? "",
     highlights: parseJsonArray(row.highlights_json),
+    highlightsZh: parseJsonArray(row.highlights_zh_json),
     technologies: parseJsonArray(row.technologies_json),
     mediaKind,
     previewImage: row.preview_image,
@@ -137,6 +156,7 @@ function mapProject(row: ProjectRow): Project {
     previewHeight:
       row.preview_height != null ? Number(row.preview_height) : null,
     alt: row.alt,
+    altZh: row.alt_zh ?? "",
     externalUrl: row.external_url,
     externalLinkKind,
     order: Number(row.sort_order),
@@ -338,16 +358,21 @@ function validateProjectPayload(
   existing?: Project
 ): {
   title: string;
+  titleZh: string | null;
   category: string;
   summary: string;
+  summaryZh: string;
   description: string;
+  descriptionZh: string;
   highlights: string[];
+  highlightsZh: string[];
   technologies: string[];
   mediaKind: MediaKind;
   previewImage: string | null;
   previewWidth: number | null;
   previewHeight: number | null;
   alt: string;
+  altZh: string;
   externalUrl: string | null;
   externalLinkKind: ExternalLinkKind | null;
   status: ProjectStatus;
@@ -363,6 +388,12 @@ function validateProjectPayload(
       "title"
     );
   }
+
+  const titleZhRaw =
+    input.titleZh !== undefined
+      ? (input.titleZh ?? "").trim()
+      : (existing?.titleZh ?? "").trim();
+  const titleZh = titleZhRaw ? titleZhRaw.slice(0, 120) : null;
 
   const status: ProjectStatus =
     input.status ?? existing?.status ?? "draft";
@@ -415,6 +446,7 @@ function validateProjectPayload(
   }
 
   const alt = (input.alt ?? existing?.alt ?? "").trim();
+  const altZh = (input.altZh ?? existing?.altZh ?? "").trim();
 
   const rawUrl =
     input.externalUrl !== undefined
@@ -440,7 +472,7 @@ function validateProjectPayload(
     externalLinkKind = null;
   }
 
-  // Enforce publication readiness rules
+  // Enforce bilingual publication readiness rules (incomplete drafts are allowed)
   if (status === "published") {
     if (!previewImage) {
       throw new ValidationError(
@@ -450,21 +482,37 @@ function validateProjectPayload(
     }
     if (!alt || alt.length < 5) {
       throw new ValidationError(
-        "Add descriptive alt text for the preview image before publishing.",
+        "Add descriptive English alt text for the preview image before publishing.",
         "alt"
+      );
+    }
+    if (!altZh || altZh.length < 2) {
+      throw new ValidationError(
+        "Add descriptive Chinese alt text for the preview image before publishing.",
+        "altZh"
       );
     }
   }
 
   const category = (input.category ?? existing?.category ?? "").trim().slice(0, 60);
   const summary = (input.summary ?? existing?.summary ?? "").trim().slice(0, 260);
+  const summaryZh = (input.summaryZh ?? existing?.summaryZh ?? "")
+    .trim()
+    .slice(0, 260);
   const description = (input.description ?? existing?.description ?? "")
+    .trim()
+    .slice(0, 4000);
+  const descriptionZh = (input.descriptionZh ?? existing?.descriptionZh ?? "")
     .trim()
     .slice(0, 4000);
   const highlights =
     input.highlights !== undefined
       ? sanitizeStringList(input.highlights)
       : existing?.highlights ?? [];
+  const highlightsZh =
+    input.highlightsZh !== undefined
+      ? sanitizeStringList(input.highlightsZh)
+      : existing?.highlightsZh ?? [];
   const technologies =
     input.technologies !== undefined
       ? sanitizeStringList(input.technologies)
@@ -477,16 +525,21 @@ function validateProjectPayload(
 
   return {
     title,
+    titleZh,
     category,
     summary,
+    summaryZh,
     description,
+    descriptionZh,
     highlights,
+    highlightsZh,
     technologies,
     mediaKind,
     previewImage,
     previewWidth,
     previewHeight,
     alt,
+    altZh,
     externalUrl: urlCheck.value,
     externalLinkKind,
     status,
@@ -531,30 +584,35 @@ export async function createProject(input: ProjectInput): Promise<Project> {
 
   await db.execute(
     `INSERT INTO projects (
-      id, slug, title, category, summary, description,
-      highlights_json, technologies_json, media_kind,
-      preview_image, preview_width, preview_height, alt, external_url, external_link_kind,
+      id, slug, title, title_zh, category, summary, summary_zh, description, description_zh,
+      highlights_json, highlights_zh_json, technologies_json, media_kind,
+      preview_image, preview_width, preview_height, alt, alt_zh, external_url, external_link_kind,
       sort_order, status, seed_key, published_at, created_at, updated_at
     ) VALUES (
-      $1, $2, $3, $4, $5, $6,
-      $7, $8, $9,
-      $10, $11, $12, $13, $14, $15,
-      $16, $17, $18, $19, $20, $21
+      $1, $2, $3, $4, $5, $6, $7, $8, $9,
+      $10, $11, $12, $13,
+      $14, $15, $16, $17, $18, $19, $20,
+      $21, $22, $23, $24, $25, $26
     )`,
     [
       id,
       slug,
       data.title,
+      data.titleZh,
       data.category,
       data.summary,
+      data.summaryZh,
       data.description,
+      data.descriptionZh,
       JSON.stringify(data.highlights),
+      JSON.stringify(data.highlightsZh),
       JSON.stringify(data.technologies),
       data.mediaKind,
       data.previewImage,
       previewWidth,
       previewHeight,
       data.alt,
+      data.altZh,
       data.externalUrl,
       data.externalLinkKind,
       order,
@@ -620,36 +678,46 @@ export async function updateProject(
     `UPDATE projects
      SET slug = $1,
          title = $2,
-         category = $3,
-         summary = $4,
-         description = $5,
-         highlights_json = $6,
-         technologies_json = $7,
-         media_kind = $8,
-         preview_image = $9,
-         preview_width = $10,
-         preview_height = $11,
-         alt = $12,
-         external_url = $13,
-         external_link_kind = $14,
-         sort_order = $15,
-         status = $16,
-         published_at = $17,
-         updated_at = $18
-     WHERE id = $19`,
+         title_zh = $3,
+         category = $4,
+         summary = $5,
+         summary_zh = $6,
+         description = $7,
+         description_zh = $8,
+         highlights_json = $9,
+         highlights_zh_json = $10,
+         technologies_json = $11,
+         media_kind = $12,
+         preview_image = $13,
+         preview_width = $14,
+         preview_height = $15,
+         alt = $16,
+         alt_zh = $17,
+         external_url = $18,
+         external_link_kind = $19,
+         sort_order = $20,
+         status = $21,
+         published_at = $22,
+         updated_at = $23
+     WHERE id = $24`,
     [
       nextSlug,
       data.title,
+      data.titleZh,
       data.category,
       data.summary,
+      data.summaryZh,
       data.description,
+      data.descriptionZh,
       JSON.stringify(data.highlights),
+      JSON.stringify(data.highlightsZh),
       JSON.stringify(data.technologies),
       data.mediaKind,
       data.previewImage,
       previewWidth,
       previewHeight,
       data.alt,
+      data.altZh,
       data.externalUrl,
       data.externalLinkKind,
       data.order,

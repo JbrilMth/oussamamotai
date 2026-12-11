@@ -207,25 +207,54 @@ export async function runMigrations(db: DbAdapter = getRawDb()): Promise<void> {
   }
 
   // Safe additive column migrations for existing databases
+  const projectAdditiveCols: Array<[string, string]> = [
+    ["preview_width", "INTEGER"],
+    ["preview_height", "INTEGER"],
+    ["title_zh", "TEXT"],
+    ["summary_zh", "TEXT NOT NULL DEFAULT ''"],
+    ["description_zh", "TEXT NOT NULL DEFAULT ''"],
+    ["highlights_zh_json", "TEXT NOT NULL DEFAULT '[]'"],
+    ["alt_zh", "TEXT NOT NULL DEFAULT ''"],
+  ];
+  const settingsAdditiveCols: Array<[string, string]> = [
+    ["role_zh", "TEXT"],
+    ["headline_zh", "TEXT"],
+    ["bio_zh", "TEXT"],
+    ["education_note_zh", "TEXT"],
+    ["portrait_alt_zh", "TEXT"],
+  ];
+
   if (db.dialect === "postgres") {
-    await db.execute(
-      `ALTER TABLE projects ADD COLUMN IF NOT EXISTS preview_width INTEGER`
-    );
-    await db.execute(
-      `ALTER TABLE projects ADD COLUMN IF NOT EXISTS preview_height INTEGER`
-    );
-  } else {
-    const cols = await db.query<{ name: string }>(
-      `PRAGMA table_info(projects)`
-    );
-    const colNames = new Set(cols.map((c) => c.name));
-    if (!colNames.has("preview_width")) {
-      await db.execute(`ALTER TABLE projects ADD COLUMN preview_width INTEGER`);
-    }
-    if (!colNames.has("preview_height")) {
+    for (const [col, def] of projectAdditiveCols) {
       await db.execute(
-        `ALTER TABLE projects ADD COLUMN preview_height INTEGER`
+        `ALTER TABLE projects ADD COLUMN IF NOT EXISTS ${col} ${def}`
       );
+    }
+    for (const [col, def] of settingsAdditiveCols) {
+      await db.execute(
+        `ALTER TABLE site_settings ADD COLUMN IF NOT EXISTS ${col} ${def}`
+      );
+    }
+  } else {
+    const projCols = new Set(
+      (await db.query<{ name: string }>(`PRAGMA table_info(projects)`)).map(
+        (c) => c.name
+      )
+    );
+    for (const [col, def] of projectAdditiveCols) {
+      if (!projCols.has(col)) {
+        await db.execute(`ALTER TABLE projects ADD COLUMN ${col} ${def}`);
+      }
+    }
+    const setCols = new Set(
+      (await db.query<{ name: string }>(`PRAGMA table_info(site_settings)`)).map(
+        (c) => c.name
+      )
+    );
+    for (const [col, def] of settingsAdditiveCols) {
+      if (!setCols.has(col)) {
+        await db.execute(`ALTER TABLE site_settings ADD COLUMN ${col} ${def}`);
+      }
     }
   }
 }

@@ -1,16 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDownRight } from "lucide-react";
-import { BrandName } from "@/components/BrandName";
-import { ContactSection } from "@/components/ContactSection";
-import { SelectedWorkAccordion } from "@/components/SelectedWorkAccordion";
-import { ServicesSection } from "@/components/ServicesSection";
-import { SiteFooter } from "@/components/SiteFooter";
-import { SiteHeader } from "@/components/SiteHeader";
-import {
-  getPublicProjects,
-  getPublicSiteSettings,
-} from "@/lib/portfolio-data";
+import { BRAND_NAME, getMessages, type AppLocale } from "@/lib/i18n";
+import type { Project, SiteSettings } from "@/lib/types";
+import { BrandName } from "./BrandName";
+import { ContactSection } from "./ContactSection";
+import { LanguageChooserModal } from "./LanguageChooserModal";
+import { SelectedWorkAccordion } from "./SelectedWorkAccordion";
+import { ServicesSection } from "./ServicesSection";
+import { SiteFooter } from "./SiteFooter";
+import { SiteHeader } from "./SiteHeader";
+import { SwitchStateRestorer } from "./SwitchStateRestorer";
 
 const STACK_STRIP = [
   "Next.js",
@@ -21,11 +21,17 @@ const STACK_STRIP = [
   "MySQL",
 ];
 
-export default async function HomePage() {
-  const [settings, projects] = await Promise.all([
-    getPublicSiteSettings(),
-    getPublicProjects(),
-  ]);
+export function PortfolioPageView({
+  locale,
+  settings,
+  projects,
+}: {
+  locale: AppLocale;
+  settings: SiteSettings;
+  projects: Project[];
+}) {
+  const messages = getMessages(locale);
+  const isZh = locale === "zh-CN";
 
   const frontEndSkills =
     settings.skills.frontEnd.length > 0
@@ -40,15 +46,44 @@ export default async function HomePage() {
       ? settings.skills.data
       : ["PostgreSQL", "MySQL"];
 
+  const portraitAlt = isZh
+    ? settings.portraitAltZh?.trim() || messages.hero.portraitAlt
+    : settings.portraitAlt || messages.hero.portraitAlt;
+  const heroRole = isZh
+    ? settings.roleZh?.trim() || messages.hero.role
+    : messages.hero.role;
+  const aboutBio = isZh
+    ? settings.bioZh?.trim() || messages.about.bio
+    : messages.about.bio;
+  const educationNote = isZh
+    ? settings.educationNoteZh?.trim() || messages.about.educationNote
+    : settings.educationNote?.trim() || messages.about.educationNote;
+
+  const frontEndDisplay = [
+    ...frontEndSkills,
+    messages.about.responsiveLayouts,
+  ].join(" · ");
+  const backEndDisplay = [
+    ...backEndSkills.filter((s) => s.toLowerCase() !== "apis"),
+    messages.about.apiIntegration,
+  ].join(" · ");
+  const dataDisplay = [...dataSkills, messages.about.relationalModeling].join(
+    " · "
+  );
+
   return (
     <div className="min-h-screen bg-outer px-2.5 py-2.5 text-ink sm:px-5 sm:py-5 lg:px-9 lg:py-9 xl:px-11 xl:py-11">
+      <SwitchStateRestorer />
+      <LanguageChooserModal currentLocale={locale} messages={messages} />
+
       {/* Subtly outlined inner black portfolio frame */}
       <div className="frame-grid-bg mx-auto flex min-h-[calc(100vh-2rem)] max-w-[1360px] flex-col border border-hairline-strong bg-frame shadow-[0_24px_80px_rgba(0,0,0,0.65)]">
-        <SiteHeader name={settings.name} />
+        <SiteHeader name={BRAND_NAME} locale={locale} messages={messages} />
 
-        <main id="main-content" className="flex-1">
+        <main id="main-content" tabIndex={-1} className="flex-1 focus:outline-none">
           {/* 1. LAYERED CAMPAIGN HERO */}
           <section
+            id="hero"
             aria-labelledby="hero-heading"
             className="relative overflow-hidden border-b border-hairline bg-frame"
           >
@@ -75,7 +110,7 @@ export default async function HomePage() {
                 <div className="relative h-full w-full max-w-[420px] sm:max-w-[520px] lg:max-w-[630px] xl:max-w-[660px]">
                   <Image
                     src={settings.portraitImage}
-                    alt={settings.portraitAlt}
+                    alt={portraitAlt}
                     fill
                     priority
                     quality={95}
@@ -97,7 +132,10 @@ export default async function HomePage() {
                   id="hero-heading"
                   className="flex flex-col items-center leading-none"
                 >
-                  <span className="font-display text-[clamp(4.4rem,16vw,11.75rem)] font-extrabold uppercase leading-[0.82] tracking-[-0.02em] text-ink drop-shadow-[0_6px_28px_rgba(0,0,0,0.75)]">
+                  <span
+                    lang="en"
+                    className="font-display text-[clamp(4.4rem,16vw,11.75rem)] font-extrabold uppercase leading-[0.82] tracking-[-0.02em] text-ink drop-shadow-[0_6px_28px_rgba(0,0,0,0.75)]"
+                  >
                     OUSSAMA
                   </span>
 
@@ -119,8 +157,14 @@ export default async function HomePage() {
                   </span>
                 </h1>
 
-                <p className="mt-3 text-[11px] font-semibold uppercase tracking-[0.26em] text-muted sm:mt-3.5 sm:text-xs">
-                  Full-Stack Web Developer
+                <p
+                  className={`mt-3 font-semibold text-muted sm:mt-3.5 ${
+                    isZh
+                      ? "cjk-glyphs text-xs tracking-[0.14em] sm:text-sm"
+                      : "text-[11px] uppercase tracking-[0.26em] sm:text-xs"
+                  }`}
+                >
+                  {heroRole}
                 </p>
               </div>
             </div>
@@ -128,13 +172,14 @@ export default async function HomePage() {
 
           {/* 2. RULED TECHNOLOGY STRIP */}
           <section
-            aria-label="Core technologies"
+            aria-label={messages.skillsStrip.ariaLabel}
             className="border-b border-hairline bg-surface/60"
           >
             <ul className="grid grid-cols-2 divide-x divide-y divide-hairline sm:grid-cols-3 lg:grid-cols-6 lg:divide-y-0">
               {STACK_STRIP.map((tech) => (
                 <li
                   key={tech}
+                  lang="en"
                   className="flex items-center justify-center px-4 py-4 font-mono text-xs font-medium uppercase tracking-[0.16em] text-muted"
                 >
                   {tech}
@@ -153,10 +198,14 @@ export default async function HomePage() {
               {/* Narrow left label column */}
               <div className="lg:col-span-3">
                 <p className="font-display text-sm font-extrabold uppercase tracking-[0.14em] text-ink">
-                  <BrandName name={settings.name} cjkClassName="text-[0.9em]" />
+                  <BrandName name={BRAND_NAME} cjkClassName="text-[0.9em]" />
                 </p>
                 <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-muted">
-                  About <span className="text-crimson">Me</span>
+                  {messages.about.eyebrowPrefix}
+                  {isZh ? "" : " "}
+                  <span className="text-crimson">
+                    {messages.about.eyebrowAccent}
+                  </span>
                 </p>
               </div>
 
@@ -164,13 +213,15 @@ export default async function HomePage() {
               <div className="lg:col-span-9">
                 <h2
                   id="about-heading"
-                  className="font-display text-4xl font-extrabold uppercase leading-[0.95] tracking-tight sm:text-5xl lg:text-[3.75rem]"
+                  className={`font-extrabold uppercase ${
+                    isZh
+                      ? "cjk-glyphs text-3xl leading-[1.24] sm:text-4xl lg:text-[2.85rem]"
+                      : "font-display text-4xl leading-[0.95] tracking-tight sm:text-5xl lg:text-[3.75rem]"
+                  }`}
                 >
-                  <span className="text-ink">
-                    I build websites, stores, and platforms{" "}
-                  </span>
+                  <span className="text-ink">{messages.about.headlineLead}</span>
                   <span className="text-dim">
-                    around how people actually use them.
+                    {messages.about.headlineMuted}
                   </span>
                 </h2>
 
@@ -179,7 +230,7 @@ export default async function HomePage() {
                   <div className="space-y-6 md:col-span-6">
                     <div>
                       <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink">
-                        Front End
+                        {messages.about.frontEnd}
                       </h3>
                       <div
                         aria-hidden="true"
@@ -188,13 +239,13 @@ export default async function HomePage() {
                         <div className="h-full w-24 bg-crimson" />
                       </div>
                       <p className="mt-2.5 text-sm leading-relaxed text-muted">
-                        {frontEndSkills.join(" · ")}
+                        {frontEndDisplay}
                       </p>
                     </div>
 
                     <div>
                       <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink">
-                        Back End &amp; APIs
+                        {messages.about.backEnd}
                       </h3>
                       <div
                         aria-hidden="true"
@@ -203,13 +254,13 @@ export default async function HomePage() {
                         <div className="h-full w-24 bg-crimson" />
                       </div>
                       <p className="mt-2.5 text-sm leading-relaxed text-muted">
-                        {backEndSkills.join(" · ")}
+                        {backEndDisplay}
                       </p>
                     </div>
 
                     <div>
                       <h3 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink">
-                        Databases
+                        {messages.about.databases}
                       </h3>
                       <div
                         aria-hidden="true"
@@ -218,7 +269,7 @@ export default async function HomePage() {
                         <div className="h-full w-24 bg-crimson" />
                       </div>
                       <p className="mt-2.5 text-sm leading-relaxed text-muted">
-                        {dataSkills.join(" · ")} · Relational Modeling
+                        {dataDisplay}
                       </p>
                     </div>
                   </div>
@@ -227,17 +278,11 @@ export default async function HomePage() {
                   <div className="flex flex-col justify-between gap-6 md:col-span-6">
                     <div className="space-y-4">
                       <p className="text-sm leading-relaxed text-muted sm:text-[15px]">
-                        I’m Oussama, a full-stack developer. I build business
-                        websites, e-commerce stores, and custom platforms, from
-                        the interface through to the backend and database. My
-                        computer science background and work in international
-                        trade shape how I approach a project. I start by
-                        understanding how the business works and what people need
-                        to do.
+                        {aboutBio}
                       </p>
-                      {settings.educationNote && (
+                      {educationNote && (
                         <p className="border-l-2 border-crimson pl-3.5 text-xs leading-relaxed text-dim">
-                          {settings.educationNote}
+                          {educationNote}
                         </p>
                       )}
                     </div>
@@ -247,7 +292,7 @@ export default async function HomePage() {
                         href="#contact"
                         className="inline-flex items-center justify-center bg-crimson px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:bg-crimson-hover"
                       >
-                        Talk About a Project
+                        {messages.about.cta}
                       </Link>
                     </div>
                   </div>
@@ -257,11 +302,16 @@ export default async function HomePage() {
           </section>
 
           {/* 4. SERVICES */}
-          <ServicesSection projects={projects} />
+          <ServicesSection
+            projects={projects}
+            locale={locale}
+            messages={messages}
+          />
 
           {/* 5. PORTFOLIO INTRODUCTION BANNER */}
           <section
-            aria-label="Portfolio introduction"
+            id="work-intro"
+            aria-label={messages.introBanner.sectionAriaLabel}
             className="border-b border-hairline bg-frame"
           >
             <div className="bg-frame">
@@ -277,14 +327,14 @@ export default async function HomePage() {
 
             <div className="flex flex-col items-start justify-between gap-4 border-t border-hairline bg-surface px-5 py-4 sm:flex-row sm:items-center sm:px-8 sm:py-5 lg:px-10">
               <p className="text-sm font-medium tracking-[0.04em] text-ink sm:text-base">
-                Websites, storefronts, and web apps
+                {messages.introBanner.caption}
               </p>
 
               <Link
                 href="#work"
                 className="group inline-flex items-center gap-2 border border-hairline-strong bg-frame px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:border-crimson hover:bg-crimson focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
               >
-                <span>Explore Selected Work</span>
+                <span>{messages.introBanner.cta}</span>
                 <ArrowDownRight
                   className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:translate-y-0.5 group-focus-visible:translate-x-0.5 group-focus-visible:translate-y-0.5 motion-reduce:transition-none"
                   aria-hidden="true"
@@ -302,25 +352,37 @@ export default async function HomePage() {
             <div className="px-5 py-16 sm:px-8 sm:py-20 lg:px-10 lg:py-24">
               <div className="pb-8 sm:pb-10 lg:pb-12">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-crimson">
-                  Portfolio
+                  {messages.work.eyebrow}
                 </p>
                 <h2
                   id="work-heading"
-                  className="mt-2 font-display text-4xl font-extrabold uppercase leading-[0.94] tracking-tight text-ink sm:text-5xl lg:text-6xl"
+                  className={`mt-2 font-extrabold uppercase text-ink ${
+                    isZh
+                      ? "cjk-glyphs text-3xl leading-[1.2] sm:text-4xl lg:text-5xl"
+                      : "font-display text-4xl leading-[0.94] tracking-tight sm:text-5xl lg:text-6xl"
+                  }`}
                 >
-                  Selected Work
+                  {messages.work.heading}
                 </h2>
               </div>
 
-              <SelectedWorkAccordion projects={projects} />
+              <SelectedWorkAccordion
+                projects={projects}
+                locale={locale}
+                messages={messages}
+              />
             </div>
           </section>
 
           {/* 7. CONTACT */}
-          <ContactSection contact={settings.contact} />
+          <ContactSection
+            contact={settings.contact}
+            locale={locale}
+            messages={messages}
+          />
         </main>
 
-        <SiteFooter name={settings.name} />
+        <SiteFooter name={BRAND_NAME} locale={locale} messages={messages} />
       </div>
     </div>
   );

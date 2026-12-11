@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Check, Copy, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { formatMessage, type AppLocale, type Messages } from "@/lib/i18n";
 import type { ContactSettings } from "@/lib/types";
 import { formatDisplayPhone, toWhatsAppHref } from "@/lib/validation";
 
@@ -28,11 +29,22 @@ function MaskedBrandIcon({ src }: { src: string }) {
 const ICON_BUTTON_CLASS =
   "inline-flex h-14 w-14 shrink-0 cursor-pointer items-center justify-center border border-hairline-strong bg-frame text-ink transition-colors duration-150 hover:border-crimson hover:text-crimson focus-visible:border-crimson focus-visible:text-crimson focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson motion-reduce:transition-none lg:h-[76px] lg:w-[76px] xl:h-24 xl:w-24";
 
-export function ContactSection({ contact }: { contact: ContactSettings }) {
+export function ContactSection({
+  contact,
+  locale,
+  messages,
+}: {
+  contact: ContactSettings;
+  locale: AppLocale;
+  messages: Messages;
+}) {
   const [wechatOpen, setWechatOpen] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle"
+  );
   const wechatTriggerRef = useRef<HTMLButtonElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const isZh = locale === "zh-CN";
 
   const whatsAppHref = toWhatsAppHref(contact.whatsAppPhone);
   const email = contact.email?.trim() || null;
@@ -62,20 +74,25 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
     if (!valueToCopy) return;
     try {
       await navigator.clipboard.writeText(valueToCopy);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2600);
+      setCopyState("copied");
+      window.setTimeout(() => setCopyState("idle"), 2600);
     } catch {
-      const el = document.createElement("textarea");
-      el.value = valueToCopy;
-      el.setAttribute("readonly", "");
-      el.style.position = "absolute";
-      el.style.left = "-9999px";
-      document.body.appendChild(el);
-      el.select();
-      document.execCommand("copy");
-      document.body.removeChild(el);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2600);
+      try {
+        const el = document.createElement("textarea");
+        el.value = valueToCopy;
+        el.setAttribute("readonly", "");
+        el.style.position = "absolute";
+        el.style.left = "-9999px";
+        document.body.appendChild(el);
+        el.select();
+        const ok = document.execCommand("copy");
+        document.body.removeChild(el);
+        setCopyState(ok ? "copied" : "failed");
+        window.setTimeout(() => setCopyState("idle"), 3000);
+      } catch {
+        setCopyState("failed");
+        window.setTimeout(() => setCopyState("idle"), 3500);
+      }
     }
   }
 
@@ -98,25 +115,27 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-start lg:gap-10">
           <div className="lg:col-span-7">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-crimson">
-              Contact
+              {messages.contact.eyebrow}
             </p>
             <h2
               id="contact-heading"
-              className="mt-3 font-display text-4xl font-extrabold uppercase leading-[0.94] tracking-tight text-ink sm:text-5xl lg:text-6xl"
+              className={`mt-3 font-extrabold uppercase text-ink ${
+                isZh
+                  ? "cjk-glyphs text-3xl leading-[1.2] sm:text-4xl lg:text-5xl"
+                  : "font-display text-4xl leading-[0.94] tracking-tight sm:text-5xl lg:text-6xl"
+              }`}
             >
-              Let’s talk about your project
+              {messages.contact.heading}
             </h2>
             <p className="mt-4 max-w-lg text-sm leading-relaxed text-muted sm:text-[15px]">
-              Share what you are building, your timeline, or an existing site you
-              want to improve. Reach out directly on the channel that works best
-              for you.
+              {messages.contact.paragraph}
             </p>
           </div>
 
           <div className="flex justify-center lg:col-span-5 lg:mt-11 lg:justify-center xl:mt-2 xl:pr-10">
             {visibleChannelCount > 0 && (
               <div
-                aria-label="Direct contact channels"
+                aria-label={messages.contact.channelsAriaLabel}
                 className="flex items-center gap-3.5 lg:gap-6 xl:gap-10"
               >
                 {whatsAppHref && (
@@ -124,8 +143,8 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
                     href={whatsAppHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    aria-label="Message Oussama on WhatsApp (opens in new tab)"
-                    title="WhatsApp"
+                    aria-label={messages.contact.whatsappAria}
+                    title={messages.contact.whatsappTitle}
                     className={ICON_BUTTON_CLASS}
                   >
                     <MaskedBrandIcon src="/portfolio/contact/whatsapp.svg" />
@@ -137,10 +156,10 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
                     ref={wechatTriggerRef}
                     type="button"
                     onClick={() => setWechatOpen(true)}
-                    aria-label="View WeChat contact details"
+                    aria-label={messages.contact.wechatAria}
                     aria-haspopup="dialog"
                     aria-expanded={wechatOpen}
-                    title="WeChat"
+                    title={messages.contact.wechatTitle}
                     className={ICON_BUTTON_CLASS}
                   >
                     <MaskedBrandIcon src="/portfolio/contact/wechat.svg" />
@@ -150,8 +169,8 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
                 {email && (
                   <a
                     href={`mailto:${email}`}
-                    aria-label="Send an email via Gmail"
-                    title="Gmail"
+                    aria-label={messages.contact.gmailAria}
+                    title={messages.contact.gmailTitle}
                     className={ICON_BUTTON_CLASS}
                   >
                     <MaskedBrandIcon src="/portfolio/contact/gmail.svg" />
@@ -180,21 +199,21 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
             <div className="flex items-start justify-between gap-4 border-b border-hairline pb-4">
               <div>
                 <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-crimson">
-                  Direct contact
+                  {messages.contact.wechatDialogEyebrow}
                 </p>
                 <h3
                   id="wechat-dialog-title"
                   className="mt-1 text-lg font-semibold text-ink"
                 >
-                  Connect on WeChat
+                  {messages.contact.wechatDialogTitle}
                 </h3>
               </div>
               <button
                 ref={closeButtonRef}
                 type="button"
                 onClick={closeWeChatDialog}
-                aria-label="Close WeChat dialog"
-                className="inline-flex h-9 w-9 items-center justify-center border border-hairline-strong bg-frame text-muted transition-colors hover:border-crimson hover:text-ink"
+                aria-label={messages.contact.wechatDialogClose}
+                className="inline-flex h-9 w-9 cursor-pointer items-center justify-center border border-hairline-strong bg-frame text-muted transition-colors hover:border-crimson hover:text-ink"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -204,7 +223,7 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
               {wechatNumber && (
                 <div className="border border-hairline bg-frame p-4">
                   <p className="text-[11px] uppercase tracking-[0.14em] text-muted">
-                    WeChat number
+                    {messages.contact.wechatNumberLabel}
                   </p>
                   <p className="mt-1.5 font-mono text-lg font-medium text-ink">
                     {wechatNumber}
@@ -215,7 +234,7 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
               {contact.weChatId && (
                 <div className="border border-hairline bg-frame p-4">
                   <p className="text-[11px] uppercase tracking-[0.14em] text-muted">
-                    WeChat ID
+                    {messages.contact.wechatIdLabel}
                   </p>
                   <p className="mt-1.5 font-mono text-base font-medium text-ink">
                     {contact.weChatId}
@@ -227,7 +246,7 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
                 <div className="flex justify-center border border-hairline bg-frame p-4">
                   <Image
                     src={contact.weChatQrImage}
-                    alt="Oussama WeChat QR code"
+                    alt={messages.contact.wechatQrAlt}
                     width={220}
                     height={220}
                     className="h-52 w-52 object-contain"
@@ -243,17 +262,17 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
                   <button
                     type="button"
                     onClick={handleCopyWeChat}
-                    className="inline-flex flex-1 items-center justify-center gap-2 bg-crimson px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-ink transition-colors hover:bg-crimson-hover"
+                    className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 bg-crimson px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-ink transition-colors hover:bg-crimson-hover"
                   >
-                    {copied ? (
+                    {copyState === "copied" ? (
                       <>
                         <Check className="h-4 w-4" aria-hidden="true" />
-                        Number copied
+                        {messages.contact.numberCopied}
                       </>
                     ) : (
                       <>
                         <Copy className="h-4 w-4" aria-hidden="true" />
-                        Copy number
+                        {messages.contact.copyNumber}
                       </>
                     )}
                   </button>
@@ -261,9 +280,9 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
                 <button
                   type="button"
                   onClick={closeWeChatDialog}
-                  className="inline-flex items-center justify-center border border-hairline-strong bg-frame px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-ink transition-colors hover:border-crimson"
+                  className="inline-flex cursor-pointer items-center justify-center border border-hairline-strong bg-frame px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-ink transition-colors hover:border-crimson"
                 >
-                  Close
+                  {messages.contact.close}
                 </button>
               </div>
 
@@ -272,9 +291,13 @@ export function ContactSection({ contact }: { contact: ContactSettings }) {
                 aria-live="polite"
                 className="min-h-5 text-xs text-crimson"
               >
-                {copied
-                  ? `Copied ${wechatNumber || contact.weChatId} to clipboard.`
-                  : ""}
+                {copyState === "copied"
+                  ? formatMessage(messages.contact.copiedStatus, {
+                      value: wechatNumber || contact.weChatId || "",
+                    })
+                  : copyState === "failed"
+                    ? messages.contact.copyFailed
+                    : ""}
               </p>
             </div>
           </div>

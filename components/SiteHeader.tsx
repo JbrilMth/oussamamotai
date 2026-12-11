@@ -3,18 +3,29 @@
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { localeToSlug, type AppLocale, type Messages } from "@/lib/i18n";
 import { BrandName } from "./BrandName";
+import { LanguageSwitcher } from "./LanguageSwitcher";
 
-const NAV_ITEMS = [
-  { label: "Work", href: "/#work" },
-  { label: "Services", href: "/#services" },
-  { label: "About", href: "/#about" },
-  { label: "Contact", href: "/#contact" },
-];
-
-export function SiteHeader({ name }: { name: string }) {
+export function SiteHeader({
+  name,
+  locale,
+  messages,
+}: {
+  name: string;
+  locale: AppLocale;
+  messages: Messages;
+}) {
   const [menuOpen, setMenuOpen] = useState(false);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
+
+  const basePath = `/${localeToSlug(locale)}`;
+  const navItems = [
+    { label: messages.nav.work, href: `${basePath}#work` },
+    { label: messages.nav.services, href: `${basePath}#services` },
+    { label: messages.nav.about, href: `${basePath}#about` },
+    { label: messages.nav.contact, href: `${basePath}#contact` },
+  ];
 
   useEffect(() => {
     if (!menuOpen) return;
@@ -34,67 +45,86 @@ export function SiteHeader({ name }: { name: string }) {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-3 focus:z-50 focus:bg-crimson focus:px-3 focus:py-1.5 focus:text-xs focus:font-semibold focus:uppercase focus:tracking-wider focus:text-ink"
       >
-        Skip to content
+        {messages.nav.skipToContent}
       </a>
 
       <div className="grid grid-cols-2 items-start gap-4 px-5 py-4 sm:px-7 sm:py-5 md:grid-cols-12 md:items-start lg:px-10">
         {/* Top-left 3-line editorial statement (desktop/tablet) + home link on mobile */}
         <div className="md:col-span-4">
-          <div className="hidden font-display text-[13px] font-extrabold uppercase leading-[1.08] tracking-[0.06em] text-ink md:block">
-            <span className="block">Websites.</span>
-            <span className="block text-crimson">Stores.</span>
-            <span className="block">Custom platforms.</span>
+          <div
+            className={`hidden font-extrabold uppercase leading-[1.12] text-ink md:block ${
+              locale === "zh-CN"
+                ? "cjk-glyphs text-xs tracking-[0.08em]"
+                : "font-display text-[13px] tracking-[0.06em]"
+            }`}
+          >
+            <span className="block">{messages.nav.statementLine1}</span>
+            <span className="block text-crimson">
+              {messages.nav.statementLine2}
+            </span>
+            <span className="block">{messages.nav.statementLine3}</span>
           </div>
 
           <Link
-            href="/"
-            className="inline-flex items-baseline gap-1.5 text-sm font-semibold tracking-[0.08em] uppercase text-ink transition-colors hover:text-crimson md:hidden"
+            href={basePath}
+            className="inline-flex items-baseline gap-1.5 text-sm font-semibold uppercase tracking-[0.08em] text-ink transition-colors hover:text-crimson md:hidden"
           >
-            <BrandName name={name} cjkClassName="text-[0.95em] tracking-normal" />
+            <BrandName
+              name={name}
+              cjkClassName="text-[0.95em] tracking-normal"
+            />
           </Link>
         </div>
 
         {/* Centered small wordmark on desktop */}
-        <div className="hidden justify-center pt-0.5 md:col-span-4 md:flex">
+        <div className="hidden justify-center pt-0.5 md:col-span-3 md:flex lg:col-span-4">
           <Link
-            href="/"
+            href={basePath}
             className="inline-flex items-baseline gap-1.5 font-display text-base font-extrabold uppercase tracking-[0.14em] text-ink transition-colors hover:text-crimson"
           >
             <BrandName name={name} cjkClassName="text-[0.88em] font-bold" />
           </Link>
         </div>
 
-        {/* Upper-right compact nav + red CTA (desktop) & menu trigger (mobile) */}
-        <div className="flex items-start justify-end gap-4 md:col-span-4 lg:gap-6">
+        {/* Upper-right compact nav + language switcher + red CTA (desktop) & menu trigger (mobile) */}
+        <div className="flex items-start justify-end gap-3 md:col-span-5 lg:col-span-4 lg:gap-4">
           <nav
-            aria-label="Primary"
-            className="hidden flex-col items-end gap-1 text-[11px] font-medium uppercase tracking-[0.14em] md:flex"
+            aria-label={messages.nav.primaryAriaLabel}
+            className="hidden flex-col items-end gap-1 text-[11px] font-medium uppercase tracking-[0.12em] md:flex"
           >
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-muted transition-colors hover:text-ink"
+                className="whitespace-nowrap text-muted transition-colors hover:text-ink"
               >
                 {item.label}
               </Link>
             ))}
           </nav>
 
-          <Link
-            href="/#contact"
-            className="hidden shrink-0 bg-crimson px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:bg-crimson-hover md:inline-flex"
-          >
-            Talk About a Project
-          </Link>
+          <div className="hidden flex-col items-end gap-2 md:flex">
+            <Link
+              href={`${basePath}#contact`}
+              className="inline-flex shrink-0 whitespace-nowrap bg-crimson px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:bg-crimson-hover"
+            >
+              {messages.nav.talkAboutProject}
+            </Link>
+            <LanguageSwitcher
+              locale={locale}
+              messages={messages}
+              idPrefix="lang-switch-desktop"
+            />
+          </div>
 
           <button
+            id="mobile-menu-toggle"
             ref={toggleBtnRef}
             type="button"
             aria-expanded={menuOpen}
             aria-controls="mobile-nav"
             aria-label={
-              menuOpen ? "Close navigation menu" : "Open navigation menu"
+              menuOpen ? messages.nav.closeMenu : messages.nav.openMenu
             }
             onClick={() => setMenuOpen((prev) => !prev)}
             className="inline-flex h-9 w-9 items-center justify-center border border-hairline-strong bg-surface text-ink transition-colors hover:border-crimson hover:text-crimson md:hidden"
@@ -112,15 +142,27 @@ export function SiteHeader({ name }: { name: string }) {
       {menuOpen && (
         <nav
           id="mobile-nav"
-          aria-label="Mobile primary"
+          aria-label={messages.nav.mobilePrimaryAriaLabel}
           className="border-t border-hairline bg-surface px-5 py-5 md:hidden"
         >
-          <p className="mb-4 font-display text-xs font-extrabold uppercase tracking-[0.12em] text-muted">
-            Websites. <span className="text-crimson">Stores.</span> Custom
-            platforms.
-          </p>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <p className="text-xs font-extrabold uppercase tracking-[0.1em] text-muted">
+              {messages.nav.statementLine1}{" "}
+              <span className="text-crimson">
+                {messages.nav.statementLine2}
+              </span>{" "}
+              {messages.nav.statementLine3}
+            </p>
+            <LanguageSwitcher
+              locale={locale}
+              messages={messages}
+              idPrefix="lang-switch-mobile"
+              onBeforeNavigate={() => setMenuOpen(false)}
+            />
+          </div>
+
           <ul className="flex flex-col divide-y divide-hairline">
-            {NAV_ITEMS.map((item) => (
+            {navItems.map((item) => (
               <li key={item.href}>
                 <Link
                   href={item.href}
@@ -134,11 +176,11 @@ export function SiteHeader({ name }: { name: string }) {
           </ul>
           <div className="mt-4 pt-2">
             <Link
-              href="/#contact"
+              href={`${basePath}#contact`}
               onClick={() => setMenuOpen(false)}
               className="flex w-full items-center justify-center bg-crimson px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:bg-crimson-hover"
             >
-              Talk About a Project
+              {messages.nav.talkAboutProject}
             </Link>
           </div>
         </nav>

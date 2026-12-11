@@ -8,8 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
+    "i18n:check": "tsx scripts/check-translations.ts",
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts",
+    "db:backfill-zh": "tsx scripts/backfill-zh.ts",
     "admin:hash-password": "tsx scripts/hash-password.ts"
   },
   "dependencies": {

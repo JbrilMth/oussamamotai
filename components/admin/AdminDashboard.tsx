@@ -18,9 +18,18 @@ import {
   Settings,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  BRAND_NAME,
+  formatMessage,
+  getLocalizedProjectView,
+  getMessages,
+  localeToSlug,
+  type AppLocale,
+} from "@/lib/i18n";
 import type { Project, ProjectStatus, SiteSettings } from "@/lib/types";
 import { BrandName } from "../BrandName";
+import { LanguageSwitcher } from "../LanguageSwitcher";
 import { ContactSettingsForm } from "./ContactSettingsForm";
 import { ProjectEditor } from "./ProjectEditor";
 
@@ -31,12 +40,15 @@ export function AdminDashboard({
   ownerEmail,
   initialProjects,
   initialSettings,
+  initialLocale,
 }: {
   ownerEmail: string;
   initialProjects: Project[];
   initialSettings: SiteSettings;
+  initialLocale: AppLocale;
 }) {
   const router = useRouter();
+  const [locale, setLocale] = useState<AppLocale>(initialLocale);
   const [projects, setProjects] = useState<Project[]>(initialProjects);
   const [settings, setSettings] = useState<SiteSettings>(initialSettings);
   const [activeTab, setActiveTab] = useState<AdminTab>("projects");
@@ -48,6 +60,14 @@ export function AdminDashboard({
   const [notice, setNotice] = useState<string | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [reordering, setReordering] = useState(false);
+
+  const messages = getMessages(locale);
+  const t = messages.admin;
+  const liveSiteHref = `/${localeToSlug(locale)}`;
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   const counts = {
     all: projects.length,
@@ -65,6 +85,12 @@ export function AdminDashboard({
     editingMode === "none" || editingMode === "new"
       ? null
       : projects.find((p) => p.id === editingMode) ?? null;
+
+  function statusLabel(status: ProjectStatus): string {
+    if (status === "published") return t.statusPublished;
+    if (status === "archived") return t.statusArchived;
+    return t.statusDraft;
+  }
 
   function showNotice(msg: string) {
     setErrorBanner(null);
@@ -91,6 +117,7 @@ export function AdminDashboard({
   async function handleArchiveOrRestore(project: Project) {
     const nextStatus: ProjectStatus =
       project.status === "archived" ? "draft" : "archived";
+    const localized = getLocalizedProjectView(project, locale);
     setErrorBanner(null);
 
     try {
@@ -104,19 +131,20 @@ export function AdminDashboard({
       });
       const data = (await res.json()) as { project?: Project; error?: string };
       if (!res.ok || !data.project) {
-        setErrorBanner(data.error || "Could not update project status.");
+        setErrorBanner(data.error || t.statusUpdateError);
         return;
       }
       setProjects((prev) =>
         prev.map((p) => (p.id === data.project!.id ? data.project! : p))
       );
       showNotice(
-        nextStatus === "archived"
-          ? `Archived "${project.title}". Record preserved.`
-          : `Restored "${project.title}" to drafts.`
+        formatMessage(
+          nextStatus === "archived" ? t.archivedNotice : t.restoredNotice,
+          { title: localized.title }
+        )
       );
     } catch {
-      setErrorBanner("Network error while updating project.");
+      setErrorBanner(t.networkError);
     }
   }
 
@@ -148,19 +176,23 @@ export function AdminDashboard({
       });
       const data = (await res.json()) as { projects?: Project[]; error?: string };
       if (!res.ok || !data.projects) {
-        setErrorBanner(data.error || "Failed to save new project order.");
+        setErrorBanner(data.error || t.reorderError);
         setProjects(projects);
       } else {
         setProjects(data.projects);
-        showNotice("Updated project order on public portfolio.");
+        showNotice(t.reorderedNotice);
       }
     } catch {
-      setErrorBanner("Network error while reordering.");
+      setErrorBanner(t.networkError);
       setProjects(projects);
     } finally {
       setReordering(false);
     }
   }
+
+  const localizedPreview = previewDraft
+    ? getLocalizedProjectView(previewDraft, locale)
+    : null;
 
   return (
     <div className="min-h-screen bg-page text-ink">
@@ -176,20 +208,27 @@ export function AdminDashboard({
               }}
               className="text-sm font-semibold text-ink"
             >
-              <BrandName name="Oussama 莫泰" />
+              <BrandName name={BRAND_NAME} />
               <span className="ml-2 border border-rule bg-panel px-2 py-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-amber">
-                Admin
+                {t.badge}
               </span>
             </Link>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <LanguageSwitcher
+              locale={locale}
+              messages={messages}
+              idPrefix="admin-lang"
+              onChangeLocale={setLocale}
+            />
+
             <Link
-              href="/"
+              href={liveSiteHref}
               target="_blank"
               className="hidden items-center gap-1.5 border border-rule bg-panel px-3 py-1.5 text-xs text-muted transition-colors hover:border-amber hover:text-ink sm:inline-flex"
             >
-              <span>View live site</span>
+              <span>{t.viewLiveSite}</span>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
 
@@ -200,10 +239,10 @@ export function AdminDashboard({
             <button
               type="button"
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 border border-rule bg-panel px-3 py-1.5 text-xs text-muted transition-colors hover:border-amber hover:text-ink"
+              className="inline-flex cursor-pointer items-center gap-1.5 border border-rule bg-panel px-3 py-1.5 text-xs text-muted transition-colors hover:border-amber hover:text-ink"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Sign out</span>
+              <span>{t.signOut}</span>
             </button>
           </div>
         </div>
@@ -212,21 +251,21 @@ export function AdminDashboard({
       <main className="mx-auto max-w-[1360px] px-5 py-8 sm:px-8 sm:py-10">
         {/* Primary navigation tabs */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-rule pb-5">
-          <nav aria-label="Admin sections" className="flex items-center gap-2">
+          <nav aria-label={t.navAriaLabel} className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => {
                 setActiveTab("projects");
                 setEditingMode("none");
               }}
-              className={`inline-flex items-center gap-2 border px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] transition-colors ${
+              className={`inline-flex cursor-pointer items-center gap-2 border px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] transition-colors ${
                 activeTab === "projects"
                   ? "border-amber bg-amber text-page"
                   : "border-rule bg-panel text-muted hover:text-ink"
               }`}
             >
               <FolderKanban className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Projects ({counts.all})</span>
+              <span>{formatMessage(t.projectsTab, { count: counts.all })}</span>
             </button>
             <button
               type="button"
@@ -234,14 +273,14 @@ export function AdminDashboard({
                 setActiveTab("contact");
                 setEditingMode("none");
               }}
-              className={`inline-flex items-center gap-2 border px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] transition-colors ${
+              className={`inline-flex cursor-pointer items-center gap-2 border px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] transition-colors ${
                 activeTab === "contact"
                   ? "border-amber bg-amber text-page"
                   : "border-rule bg-panel text-muted hover:text-ink"
               }`}
             >
               <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Contact settings</span>
+              <span>{t.contactSettingsTab}</span>
             </button>
           </nav>
 
@@ -253,10 +292,10 @@ export function AdminDashboard({
                 setErrorBanner(null);
                 setEditingMode("new");
               }}
-              className="inline-flex items-center gap-2 border border-amber bg-amber px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-page transition-colors hover:bg-amber-hover"
+              className="inline-flex cursor-pointer items-center gap-2 border border-amber bg-amber px-4 py-2 text-xs font-semibold uppercase tracking-[0.1em] text-page transition-colors hover:bg-amber-hover"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Add project</span>
+              <span>{t.addProject}</span>
             </button>
           )}
         </div>
@@ -269,14 +308,17 @@ export function AdminDashboard({
             className="mt-6 flex items-center justify-between gap-3 border border-amber/40 bg-deep-amber/30 px-4 py-3 text-sm text-ink"
           >
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-amber" aria-hidden="true" />
+              <CheckCircle2
+                className="h-4 w-4 shrink-0 text-amber"
+                aria-hidden="true"
+              />
               <span>{notice}</span>
             </div>
             <button
               type="button"
               onClick={() => setNotice(null)}
-              aria-label="Dismiss notification"
-              className="text-muted hover:text-ink"
+              aria-label={t.dismissNotification}
+              className="cursor-pointer text-muted hover:text-ink"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -297,6 +339,8 @@ export function AdminDashboard({
           {activeTab === "contact" ? (
             <ContactSettingsForm
               settings={settings}
+              locale={locale}
+              messages={messages}
               onUpdated={(updated, msg) => {
                 setSettings(updated);
                 showNotice(msg);
@@ -305,6 +349,8 @@ export function AdminDashboard({
           ) : editingMode !== "none" ? (
             <ProjectEditor
               project={editingProject}
+              locale={locale}
+              messages={messages}
               onSaved={handleProjectSaved}
               onCancel={() => setEditingMode("none")}
             />
@@ -314,20 +360,34 @@ export function AdminDashboard({
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div
                   role="tablist"
-                  aria-label="Filter projects by status"
+                  aria-label={t.filterAriaLabel}
                   className="flex flex-wrap items-center gap-2"
                 >
                   {(
                     [
-                      { key: "all", label: `All (${counts.all})` },
+                      {
+                        key: "all",
+                        label: formatMessage(t.filterAll, {
+                          count: counts.all,
+                        }),
+                      },
                       {
                         key: "published",
-                        label: `Published (${counts.published})`,
+                        label: formatMessage(t.filterPublished, {
+                          count: counts.published,
+                        }),
                       },
-                      { key: "draft", label: `Draft (${counts.draft})` },
+                      {
+                        key: "draft",
+                        label: formatMessage(t.filterDraft, {
+                          count: counts.draft,
+                        }),
+                      },
                       {
                         key: "archived",
-                        label: `Archived (${counts.archived})`,
+                        label: formatMessage(t.filterArchived, {
+                          count: counts.archived,
+                        }),
                       },
                     ] as const
                   ).map((item) => (
@@ -337,7 +397,7 @@ export function AdminDashboard({
                       role="tab"
                       aria-selected={statusFilter === item.key}
                       onClick={() => setStatusFilter(item.key)}
-                      className={`border px-3 py-1.5 text-xs font-medium transition-colors ${
+                      className={`cursor-pointer border px-3 py-1.5 text-xs font-medium transition-colors ${
                         statusFilter === item.key
                           ? "border-amber bg-panel-elevated text-amber"
                           : "border-rule bg-panel text-muted hover:text-ink"
@@ -349,19 +409,14 @@ export function AdminDashboard({
                 </div>
 
                 {statusFilter === "all" && projects.length > 1 && (
-                  <p className="text-xs text-muted">
-                    Use arrow buttons to reorder how projects appear on the
-                    public site.
-                  </p>
+                  <p className="text-xs text-muted">{t.reorderHint}</p>
                 )}
               </div>
 
               {/* Projects list */}
               {filteredProjects.length === 0 ? (
                 <div className="border border-rule bg-panel p-10 text-center">
-                  <p className="text-sm text-muted">
-                    No projects match this filter.
-                  </p>
+                  <p className="text-sm text-muted">{t.noMatchingProjects}</p>
                 </div>
               ) : (
                 <div className="divide-y divide-rule border border-rule bg-panel">
@@ -369,6 +424,7 @@ export function AdminDashboard({
                     const globalIdx = projects.findIndex(
                       (p) => p.id === project.id
                     );
+                    const localized = getLocalizedProjectView(project, locale);
                     return (
                       <div
                         key={project.id}
@@ -380,7 +436,7 @@ export function AdminDashboard({
                             {project.previewImage ? (
                               <Image
                                 src={project.previewImage}
-                                alt={project.alt || project.title}
+                                alt={localized.alt || localized.title}
                                 fill
                                 sizes="96px"
                                 className={
@@ -394,7 +450,7 @@ export function AdminDashboard({
                               />
                             ) : (
                               <div className="flex h-full items-center justify-center text-[10px] text-muted">
-                                No image
+                                {t.noImage}
                               </div>
                             )}
                           </div>
@@ -405,7 +461,7 @@ export function AdminDashboard({
                                 #{project.order}
                               </span>
                               <h3 className="text-base font-semibold text-ink">
-                                {project.title}
+                                {localized.title}
                               </h3>
                               <span
                                 className={`border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] ${
@@ -416,19 +472,21 @@ export function AdminDashboard({
                                       : "border-rule/60 bg-page/60 text-muted/70"
                                 }`}
                               >
-                                {project.status}
+                                {statusLabel(project.status)}
                               </span>
                             </div>
 
                             <p className="mt-1 line-clamp-1 text-xs text-muted">
-                              {project.category || "Uncategorized"}
-                              {project.summary ? ` · ${project.summary}` : ""}
+                              {localized.category || t.uncategorized}
+                              {localized.summary
+                                ? ` · ${localized.summary}`
+                                : ""}
                             </p>
 
                             <p className="mt-1 font-mono text-[11px] text-muted/80">
                               {project.externalUrl
                                 ? project.externalUrl
-                                : "No live or demo URL set (card shown without link)"}
+                                : t.noExternalUrl}
                             </p>
                           </div>
                         </div>
@@ -441,21 +499,32 @@ export function AdminDashboard({
                                 type="button"
                                 disabled={reordering || globalIdx === 0}
                                 onClick={() => void handleMove(project.id, -1)}
-                                aria-label={`Move ${project.title} up`}
-                                className="inline-flex h-8 w-8 items-center justify-center border border-rule bg-page text-muted transition-colors hover:border-amber hover:text-ink disabled:opacity-30"
+                                aria-label={formatMessage(t.moveUpAria, {
+                                  title: localized.title,
+                                })}
+                                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-rule bg-page text-muted transition-colors hover:border-amber hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
                               >
-                                <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                                <ArrowUp
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
                               </button>
                               <button
                                 type="button"
                                 disabled={
-                                  reordering || globalIdx === projects.length - 1
+                                  reordering ||
+                                  globalIdx === projects.length - 1
                                 }
                                 onClick={() => void handleMove(project.id, 1)}
-                                aria-label={`Move ${project.title} down`}
-                                className="inline-flex h-8 w-8 items-center justify-center border border-rule bg-page text-muted transition-colors hover:border-amber hover:text-ink disabled:opacity-30"
+                                aria-label={formatMessage(t.moveDownAria, {
+                                  title: localized.title,
+                                })}
+                                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-rule bg-page text-muted transition-colors hover:border-amber hover:text-ink disabled:cursor-not-allowed disabled:opacity-30"
                               >
-                                <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                                <ArrowDown
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
                               </button>
                             </div>
                           )}
@@ -467,19 +536,22 @@ export function AdminDashboard({
                               setErrorBanner(null);
                               setEditingMode(project.id);
                             }}
-                            className="inline-flex items-center gap-1.5 border border-rule bg-page px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-amber hover:text-amber"
+                            className="inline-flex cursor-pointer items-center gap-1.5 border border-rule bg-page px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:border-amber hover:text-amber"
                           >
-                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Edit</span>
+                            <Pencil
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                            <span>{t.edit}</span>
                           </button>
 
                           <button
                             type="button"
                             onClick={() => setPreviewDraft(project)}
-                            className="inline-flex items-center gap-1.5 border border-rule bg-page px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-amber hover:text-ink"
+                            className="inline-flex cursor-pointer items-center gap-1.5 border border-rule bg-page px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-amber hover:text-ink"
                           >
                             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                            <span>Preview</span>
+                            <span>{t.preview}</span>
                           </button>
 
                           {project.externalUrl && (
@@ -489,11 +561,14 @@ export function AdminDashboard({
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-1.5 border border-rule bg-page px-3 py-1.5 text-xs font-medium text-amber transition-colors hover:border-amber hover:text-amber-hover"
                             >
-                              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                              <ExternalLink
+                                className="h-3.5 w-3.5"
+                                aria-hidden="true"
+                              />
                               <span>
                                 {project.externalLinkKind === "demo"
-                                  ? "Demo"
-                                  : "Live"}
+                                  ? t.demo
+                                  : t.live}
                               </span>
                             </a>
                           )}
@@ -501,17 +576,23 @@ export function AdminDashboard({
                           <button
                             type="button"
                             onClick={() => void handleArchiveOrRestore(project)}
-                            className="inline-flex items-center gap-1.5 border border-rule bg-page px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-amber hover:text-ink"
+                            className="inline-flex cursor-pointer items-center gap-1.5 border border-rule bg-page px-3 py-1.5 text-xs font-medium text-muted transition-colors hover:border-amber hover:text-ink"
                           >
                             {project.status === "archived" ? (
                               <>
-                                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Restore</span>
+                                <RotateCcw
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>{t.restore}</span>
                               </>
                             ) : (
                               <>
-                                <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-                                <span>Archive</span>
+                                <Archive
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>{t.archive}</span>
                               </>
                             )}
                           </button>
@@ -527,7 +608,7 @@ export function AdminDashboard({
       </main>
 
       {/* Draft / Archived preview modal */}
-      {previewDraft && (
+      {previewDraft && localizedPreview && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
           onClick={(e) => {
@@ -544,32 +625,34 @@ export function AdminDashboard({
               <div>
                 <p className="text-xs uppercase tracking-[0.14em] text-amber">
                   {previewDraft.status === "published"
-                    ? "Published card preview"
-                    : `${previewDraft.status} preview (not visible to public)`}
+                    ? t.previewModalPublished
+                    : formatMessage(t.previewModalUnpublished, {
+                        status: statusLabel(previewDraft.status),
+                      })}
                 </p>
                 <h3
                   id="draft-preview-title"
                   className="mt-1 font-display text-2xl font-bold uppercase text-ink"
                 >
-                  {previewDraft.title}
+                  {localizedPreview.title}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setPreviewDraft(null)}
-                aria-label="Close preview"
-                className="inline-flex h-8 w-8 items-center justify-center border border-rule bg-page text-muted hover:border-amber hover:text-ink"
+                aria-label={t.closePreview}
+                className="inline-flex h-8 w-8 cursor-pointer items-center justify-center border border-rule bg-page text-muted hover:border-amber hover:text-ink"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
             </div>
 
-            {previewDraft.previewImage && (
-              previewDraft.mediaKind === "website-screenshot" ? (
+            {previewDraft.previewImage &&
+              (previewDraft.mediaKind === "website-screenshot" ? (
                 <div className="mt-4 w-full border border-rule bg-page">
                   <Image
                     src={previewDraft.previewImage}
-                    alt={previewDraft.alt || previewDraft.title}
+                    alt={localizedPreview.alt || localizedPreview.title}
                     width={previewDraft.previewWidth ?? 1888}
                     height={previewDraft.previewHeight ?? 890}
                     sizes="640px"
@@ -583,7 +666,7 @@ export function AdminDashboard({
                 <div className="relative mt-4 aspect-[16/10] w-full overflow-hidden border border-rule bg-page">
                   <Image
                     src={previewDraft.previewImage}
-                    alt={previewDraft.alt || previewDraft.title}
+                    alt={localizedPreview.alt || localizedPreview.title}
                     fill
                     sizes="640px"
                     className="object-cover"
@@ -592,15 +675,16 @@ export function AdminDashboard({
                     )}
                   />
                 </div>
-              )
-            )}
+              ))}
 
             <p className="mt-4 text-sm text-muted">
-              {previewDraft.summary || "No summary added yet."}
+              {localizedPreview.summary || t.noSummaryYet}
             </p>
             {previewDraft.externalUrl && (
               <p className="mt-2 font-mono text-xs text-amber">
-                External link: {previewDraft.externalUrl}
+                {formatMessage(t.externalLinkPrefix, {
+                  url: previewDraft.externalUrl,
+                })}
               </p>
             )}
           </div>

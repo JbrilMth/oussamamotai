@@ -3,19 +3,36 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import {
+  BRAND_NAME,
+  getMessages,
+  localeToSlug,
+  type AppLocale,
+} from "@/lib/i18n";
 import { BrandName } from "../BrandName";
+import { LanguageSwitcher } from "../LanguageSwitcher";
 
 export function AdminLoginForm({
   authConfigured,
+  initialLocale,
 }: {
   authConfigured: boolean;
+  initialLocale: AppLocale;
 }) {
   const router = useRouter();
+  const [locale, setLocale] = useState<AppLocale>(initialLocale);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const messages = getMessages(locale);
+  const t = messages.admin;
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -31,14 +48,14 @@ export function AdminLoginForm({
 
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok) {
-        setError(data.error || "Sign-in failed.");
+        setError(data.error || t.signInFailed);
         setSubmitting(false);
         return;
       }
 
       router.refresh();
     } catch {
-      setError("Network error while signing in.");
+      setError(t.networkSignInError);
       setSubmitting(false);
     }
   }
@@ -46,17 +63,25 @@ export function AdminLoginForm({
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-page px-5 py-12 text-ink">
       <div className="w-full max-w-md border border-rule bg-panel p-7 sm:p-8">
-        <div className="flex items-center justify-between border-b border-rule pb-5">
+        <div className="flex items-start justify-between gap-3 border-b border-rule pb-5">
           <div>
             <p className="text-xs font-medium uppercase tracking-[0.16em] text-amber">
-              Private admin
+              {t.privateAdmin}
             </p>
             <h1 className="mt-1 text-xl font-semibold text-ink">
-              <BrandName name="Oussama 莫泰" />
+              <BrandName name={BRAND_NAME} />
             </h1>
           </div>
-          <div className="flex h-10 w-10 items-center justify-center border border-rule bg-page text-amber">
-            <Lock className="h-4 w-4" aria-hidden="true" />
+          <div className="flex items-center gap-2.5">
+            <LanguageSwitcher
+              locale={locale}
+              messages={messages}
+              idPrefix="admin-login-lang"
+              onChangeLocale={setLocale}
+            />
+            <div className="flex h-9 w-9 items-center justify-center border border-rule bg-page text-amber">
+              <Lock className="h-4 w-4" aria-hidden="true" />
+            </div>
           </div>
         </div>
 
@@ -65,12 +90,7 @@ export function AdminLoginForm({
             role="alert"
             className="mt-5 border border-amber/50 bg-deep-amber/30 p-4 text-xs leading-relaxed text-ink"
           >
-            Admin credentials are not configured in environment variables yet.
-            Set <code className="font-mono">ADMIN_ALLOWED_EMAILS</code>,{" "}
-            <code className="font-mono">ADMIN_SESSION_SECRET</code>, and{" "}
-            <code className="font-mono">ADMIN_PASSWORD_HASH</code> in{" "}
-            <code className="font-mono">.env.local</code>, then restart the
-            server.
+            {t.authNotConfigured}
           </div>
         )}
 
@@ -80,7 +100,7 @@ export function AdminLoginForm({
               htmlFor="admin-email"
               className="block text-xs font-medium uppercase tracking-[0.12em] text-muted"
             >
-              Owner email
+              {t.ownerEmail}
             </label>
             <input
               id="admin-email"
@@ -100,7 +120,7 @@ export function AdminLoginForm({
               htmlFor="admin-password"
               className="block text-xs font-medium uppercase tracking-[0.12em] text-muted"
             >
-              Password
+              {t.password}
             </label>
             <input
               id="admin-password"
@@ -126,18 +146,18 @@ export function AdminLoginForm({
           <button
             type="submit"
             disabled={submitting}
-            className="w-full border border-amber bg-amber px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-page transition-colors hover:bg-amber-hover disabled:opacity-60"
+            className="w-full cursor-pointer border border-amber bg-amber px-4 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-page transition-colors hover:bg-amber-hover disabled:opacity-60"
           >
-            {submitting ? "Signing in…" : "Sign in"}
+            {submitting ? t.signingIn : t.signIn}
           </button>
         </form>
 
         <div className="mt-6 border-t border-rule pt-4 text-center">
           <Link
-            href="/"
+            href={`/${localeToSlug(locale)}`}
             className="text-xs text-muted transition-colors hover:text-amber"
           >
-            ← Return to public portfolio
+            ← {t.returnToPortfolio}
           </Link>
         </div>
       </div>

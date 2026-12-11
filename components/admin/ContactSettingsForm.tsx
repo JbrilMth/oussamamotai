@@ -3,17 +3,28 @@
 import Image from "next/image";
 import { Check, Loader2, Upload } from "lucide-react";
 import { useState } from "react";
+import {
+  formatMessage,
+  type AppLocale,
+  type Messages,
+} from "@/lib/i18n";
 import type { SiteSettings } from "@/lib/types";
 import { toWhatsAppHref } from "@/lib/validation";
 import { uploadAdminImage } from "./upload-client";
 
 export function ContactSettingsForm({
   settings,
+  messages,
   onUpdated,
 }: {
   settings: SiteSettings;
+  locale: AppLocale;
+  messages: Messages;
   onUpdated: (settings: SiteSettings, message: string) => void;
 }) {
+  const t = messages.admin.contactForm;
+  const adminT = messages.admin;
+
   const [email, setEmail] = useState(settings.contact.email ?? "");
   const [whatsAppPhone, setWhatsAppPhone] = useState(
     settings.contact.whatsAppPhone ?? ""
@@ -41,9 +52,7 @@ export function ContactSettingsForm({
       const result = await uploadAdminImage(file);
       setWeChatQrImage(result.url);
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "QR image upload failed."
-      );
+      setError(err instanceof Error ? err.message : t.saveFailed);
     } finally {
       setUploadingQr(false);
       e.target.value = "";
@@ -73,14 +82,14 @@ export function ContactSettingsForm({
         error?: string;
       };
       if (!res.ok || !data.settings) {
-        setError(data.error || "Failed to save contact settings.");
+        setError(data.error || t.saveFailed);
         setSaving(false);
         return;
       }
 
-      onUpdated(data.settings, "Contact settings updated on live portfolio.");
+      onUpdated(data.settings, t.savedNotice);
     } catch {
-      setError("Network error while saving settings.");
+      setError(adminT.networkError);
     } finally {
       setSaving(false);
     }
@@ -89,18 +98,14 @@ export function ContactSettingsForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="max-w-2xl border border-rule bg-panel p-6 sm:p-7 space-y-6"
+      className="max-w-2xl space-y-6 border border-rule bg-panel p-6 sm:p-7"
     >
       <div className="border-b border-rule pb-4">
         <p className="text-xs uppercase tracking-[0.14em] text-amber">
-          Public contact channels
+          {t.eyebrow}
         </p>
-        <h2 className="mt-1 text-xl font-semibold text-ink">
-          Contact settings
-        </h2>
-        <p className="mt-1 text-xs text-muted">
-          Leave any field blank to cleanly hide that channel on the public site.
-        </p>
+        <h2 className="mt-1 text-xl font-semibold text-ink">{t.heading}</h2>
+        <p className="mt-1 text-xs text-muted">{t.hint}</p>
       </div>
 
       {error && (
@@ -117,7 +122,7 @@ export function ContactSettingsForm({
           htmlFor="contact-email"
           className="block text-xs font-medium uppercase tracking-[0.12em] text-muted"
         >
-          Gmail / Email address
+          {t.emailLabel}
         </label>
         <input
           id="contact-email"
@@ -134,7 +139,7 @@ export function ContactSettingsForm({
           htmlFor="contact-whatsapp"
           className="block text-xs font-medium uppercase tracking-[0.12em] text-muted"
         >
-          WhatsApp phone (E.164 format)
+          {t.whatsappLabel}
         </label>
         <input
           id="contact-whatsapp"
@@ -145,16 +150,15 @@ export function ContactSettingsForm({
           className="mt-2 block w-full border border-rule bg-page px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/50 focus:border-amber focus:outline-none"
         />
         {whatsAppPreview && (
-          <p className="mt-1.5 text-xs text-muted">
-            Public link:{" "}
-            <code className="font-mono text-ink/90">{whatsAppPreview}</code>
+          <p className="mt-1.5 font-mono text-xs text-muted">
+            {formatMessage(t.publicLinkPrefix, { url: whatsAppPreview })}
           </p>
         )}
       </div>
 
       <div className="space-y-4 border-t border-rule pt-5">
         <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-amber">
-          WeChat panel
+          {t.wechatSection}
         </h3>
 
         <div>
@@ -162,7 +166,7 @@ export function ContactSettingsForm({
             htmlFor="contact-wechat-number"
             className="block text-xs font-medium uppercase tracking-[0.12em] text-muted"
           >
-            WeChat phone number
+            {t.wechatNumberLabel}
           </label>
           <input
             id="contact-wechat-number"
@@ -179,27 +183,27 @@ export function ContactSettingsForm({
             htmlFor="contact-wechat-id"
             className="block text-xs font-medium uppercase tracking-[0.12em] text-muted"
           >
-            WeChat ID (optional)
+            {t.wechatIdLabel}
           </label>
           <input
             id="contact-wechat-id"
             type="text"
             value={weChatId}
             onChange={(e) => setWeChatId(e.target.value)}
-            placeholder="Only shown if provided"
+            placeholder={t.wechatIdPlaceholder}
             className="mt-2 block w-full border border-rule bg-page px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/50 focus:border-amber focus:outline-none"
           />
         </div>
 
         <div>
           <span className="block text-xs font-medium uppercase tracking-[0.12em] text-muted">
-            WeChat QR code image (optional)
+            {t.wechatQrLabel}
           </span>
           <div className="mt-2 flex flex-wrap items-center gap-4">
             {weChatQrImage && (
               <Image
                 src={weChatQrImage}
-                alt="WeChat QR code"
+                alt={messages.contact.wechatQrAlt}
                 width={80}
                 height={80}
                 className="h-20 w-20 border border-rule bg-page object-contain"
@@ -214,10 +218,10 @@ export function ContactSettingsForm({
                 <Upload className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>
                   {uploadingQr
-                    ? "Uploading…"
+                    ? t.uploadingQr
                     : weChatQrImage
-                      ? "Replace QR"
-                      : "Upload QR"}
+                      ? t.replaceQr
+                      : t.uploadQr}
                 </span>
               </label>
               <input
@@ -231,9 +235,9 @@ export function ContactSettingsForm({
                 <button
                   type="button"
                   onClick={() => setWeChatQrImage(null)}
-                  className="text-xs text-muted hover:text-red-300"
+                  className="cursor-pointer text-xs text-muted hover:text-red-300"
                 >
-                  Remove
+                  {t.removeQr}
                 </button>
               )}
             </div>
@@ -245,14 +249,14 @@ export function ContactSettingsForm({
         <button
           type="submit"
           disabled={saving || uploadingQr}
-          className="inline-flex items-center gap-2 border border-amber bg-amber px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-page transition-colors hover:bg-amber-hover disabled:opacity-50"
+          className="inline-flex cursor-pointer items-center gap-2 border border-amber bg-amber px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-page transition-colors hover:bg-amber-hover disabled:opacity-50"
         >
           {saving ? (
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
           ) : (
             <Check className="h-4 w-4" aria-hidden="true" />
           )}
-          <span>Save contact settings</span>
+          <span>{t.saveSettings}</span>
         </button>
       </div>
     </form>

@@ -3,13 +3,37 @@
 import Image from "next/image";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import {
+  formatMessage,
+  getLocalizedProjectView,
+  type AppLocale,
+  type Messages,
+} from "@/lib/i18n";
+import { readSwitchSnapshot } from "@/lib/i18n/switch-state";
 import type { Project } from "@/lib/types";
 import { getSafeExternalHref } from "@/lib/validation";
 
-export function SelectedWorkAccordion({ projects }: { projects: Project[] }) {
+export function SelectedWorkAccordion({
+  projects,
+  locale,
+  messages,
+}: {
+  projects: Project[];
+  locale: AppLocale;
+  messages: Messages;
+}) {
   const [openId, setOpenId] = useState<string | null>(null);
   const triggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const pendingAnchorIdRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    const snap = readSwitchSnapshot();
+    if (snap?.openWorkId && projects.some((p) => p.id === snap.openWorkId)) {
+      const targetId = snap.openWorkId;
+      const frame = window.requestAnimationFrame(() => setOpenId(targetId));
+      return () => window.cancelAnimationFrame(frame);
+    }
+  }, [projects]);
 
   useEffect(() => {
     const anchorId = pendingAnchorIdRef.current;
@@ -42,7 +66,6 @@ export function SelectedWorkAccordion({ projects }: { projects: Project[] }) {
       return;
     }
 
-    // If a row above this one was open and is about to collapse, keep the newly opened row anchored in view
     if (openId) {
       const prevIdx = projects.findIndex((p) => p.id === openId);
       const nextIdx = projects.findIndex((p) => p.id === projectId);
@@ -57,7 +80,7 @@ export function SelectedWorkAccordion({ projects }: { projects: Project[] }) {
   if (projects.length === 0) {
     return (
       <p className="border-y border-hairline py-14 text-sm text-muted">
-        Selected projects will appear here once published.
+        {messages.work.empty}
       </p>
     );
   }
@@ -68,12 +91,20 @@ export function SelectedWorkAccordion({ projects }: { projects: Project[] }) {
         const isOpen = openId === project.id;
         const triggerId = `work-trigger-${project.id}`;
         const panelId = `work-panel-${project.id}`;
+        const view = getLocalizedProjectView(project, locale);
         const safeUrl = getSafeExternalHref(project.externalUrl);
-        const linkLabel =
-          project.externalLinkKind === "demo" ? "View Demo" : "View Live Site";
+        const isDemo = project.externalLinkKind === "demo";
+        const linkLabel = isDemo
+          ? messages.work.viewDemo
+          : messages.work.viewLiveSite;
+        const linkAria = formatMessage(
+          isDemo ? messages.work.viewDemoAria : messages.work.viewLiveSiteAria,
+          { title: view.title }
+        );
+        const hasCjkTitle = /[\u4e00-\u9fff]/.test(view.title);
 
         return (
-          <article key={project.id} className="relative">
+          <article key={project.id} data-work-id={project.id} className="relative">
             <h3 className="m-0">
               <button
                 ref={(el) => {
@@ -94,8 +125,14 @@ export function SelectedWorkAccordion({ projects }: { projects: Project[] }) {
                   className="work-row-rule pointer-events-none absolute left-0 top-0 h-[2px] w-full bg-crimson"
                 />
 
-                <span className="work-row-title min-w-0 flex-1 break-words font-display text-[clamp(2.35rem,6.5vw,6.25rem)] font-extrabold uppercase leading-[0.94] tracking-[-0.01em] text-ink">
-                  {project.title}
+                <span
+                  className={`work-row-title min-w-0 flex-1 break-words font-extrabold uppercase text-ink ${
+                    hasCjkTitle
+                      ? "cjk-glyphs text-[clamp(2rem,5.4vw,4.75rem)] leading-[1.12]"
+                      : "font-display text-[clamp(2.35rem,6.5vw,6.25rem)] leading-[0.94] tracking-[-0.01em]"
+                  }`}
+                >
+                  {view.title}
                 </span>
 
                 {/* Small + / - decorative indicator on the far right */}
@@ -133,7 +170,7 @@ export function SelectedWorkAccordion({ projects }: { projects: Project[] }) {
                     <div className="w-full border border-hairline bg-surface">
                       <Image
                         src={project.previewImage}
-                        alt={project.alt || project.title}
+                        alt={view.alt}
                         width={project.previewWidth ?? 1888}
                         height={project.previewHeight ?? 890}
                         sizes="(max-width: 1360px) 94vw, 1280px"
@@ -145,7 +182,7 @@ export function SelectedWorkAccordion({ projects }: { projects: Project[] }) {
                     </div>
                   ) : (
                     <div className="flex aspect-[21/10] w-full items-center justify-center border border-hairline bg-surface text-xs uppercase tracking-[0.14em] text-dim">
-                      Preview unavailable
+                      {messages.work.previewUnavailable}
                     </div>
                   )}
 
@@ -155,7 +192,7 @@ export function SelectedWorkAccordion({ projects }: { projects: Project[] }) {
                         href={safeUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label={`${linkLabel} for ${project.title} (opens in new tab)`}
+                        aria-label={linkAria}
                         className="group/cta inline-flex items-center gap-2 border border-hairline-strong bg-surface px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-ink transition-colors hover:border-crimson hover:bg-crimson focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crimson"
                       >
                         <span>{linkLabel}</span>
