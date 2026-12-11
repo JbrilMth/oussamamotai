@@ -1,9 +1,12 @@
+import { loadProjectEnv } from "./load-env";
 import {
   getDatabaseConfig,
   getRawDb,
   runMigrations,
   seedFromJson,
 } from "../lib/db/client";
+
+loadProjectEnv();
 
 async function main() {
   const config = getDatabaseConfig();

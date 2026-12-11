@@ -1,8 +1,11 @@
+import { loadProjectEnv } from "./load-env";
 import { getDatabaseConfig, getRawDb, runMigrations } from "../lib/db/client";
+
+loadProjectEnv();
 
 async function main() {
   const config = getDatabaseConfig();
-  console.log(`Running migrations on ${config.dialect}...`);
+  console.log(`Running additive migrations on ${config.dialect}...`);
   const db = getRawDb();
   try {
     await runMigrations(db);

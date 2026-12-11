@@ -67,12 +67,12 @@ const SCHEMA_SQL = [
 ];
 
 function createPostgresAdapter(connectionString: string): DbAdapter {
+  const hasExplicitSslMode = /[?&]sslmode=/i.test(connectionString);
   const pool = new Pool({
     connectionString,
     ssl:
-      connectionString.includes("sslmode=require") ||
-      connectionString.includes("neon.tech")
-        ? { rejectUnauthorized: false }
+      !hasExplicitSslMode && connectionString.includes("neon.tech")
+        ? { rejectUnauthorized: true }
         : undefined,
   });
 
