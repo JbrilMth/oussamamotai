@@ -2,12 +2,18 @@ import crypto from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import sharp, { type Metadata } from "sharp";
-import { put } from "@vercel/blob";
+import { del, put } from "@vercel/blob";
 
 export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024; // 8 MB
 export const MIN_IMAGE_DIMENSION = 100;
 export const MAX_IMAGE_DIMENSION = 6000;
 export const MAX_OUTPUT_DIMENSION = 2400;
+
+export const ALLOWED_IMAGE_MIME_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+] as const;
 
 const FORMAT_INFO: Record<
   "webp" | "png" | "jpeg",
@@ -25,6 +31,13 @@ export class UploadValidationError extends Error {
   }
 }
 
+export class StorageConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "StorageConfigError";
+  }
+}
+
 export interface UploadedImageResult {
   url: string;
   key: string;
@@ -33,6 +46,22 @@ export interface UploadedImageResult {
   height: number;
   bytes: number;
   storage: "vercel-blob" | "local";
+}
+
+export function isBlobStorageConfigured(): boolean {
+  return Boolean(process.env.BLOB_READ_WRITE_TOKEN?.trim());
+}
+
+export function isServerlessRuntime(): boolean {
+  return Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+}
+
+export function getStorageMode(): "vercel-blob" | "local" | "unconfigured" {
+  if (isBlobStorageConfigured()) return "vercel-blob";
+  if (isServerlessRuntime() || process.env.NODE_ENV === "production") {
+    return "unconfigured";
+  }
+  return "local";
 }
 
 export function getLocalUploadsDir(): string {
@@ -52,14 +81,23 @@ export function getContentTypeForKey(key: string): string {
   return "image/jpeg";
 }
 
-/**
- * Decodes and verifies a raster image (WebP, PNG, or JPEG), enforces size
- * and pixel bounds, strips metadata via sharp, and persists to durable storage
- * (Vercel Blob when BLOB_READ_WRITE_TOKEN is configured, otherwise local disk).
- */
-export async function validateAndStoreImage(
-  buffer: Buffer
-): Promise<UploadedImageResult> {
+export function isAllowedBlobUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl);
+    return (
+      parsed.protocol === "https:" &&
+      parsed.hostname.endsWith(".public.blob.vercel-storage.com")
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function decodeAndCheckImageBuffer(buffer: Buffer): Promise<{
+  format: "webp" | "png" | "jpeg";
+  width: number;
+  height: number;
+}> {
   if (buffer.length === 0) {
     throw new UploadValidationError("Uploaded file is empty.");
   }
@@ -101,6 +139,72 @@ export async function validateAndStoreImage(
     );
   }
 
+  return { format, width, height };
+}
+
+/**
+ * Verifies a directly uploaded Vercel Blob object by downloading and decoding
+ * the raster image server-side. Deletes the blob if it is unreadable or invalid.
+ */
+export async function verifyUploadedBlobUrl(
+  url: string
+): Promise<UploadedImageResult> {
+  if (!isBlobStorageConfigured()) {
+    throw new StorageConfigError(
+      "Vercel Blob storage is not configured. Set BLOB_READ_WRITE_TOKEN in your environment."
+    );
+  }
+
+  if (!isAllowedBlobUrl(url)) {
+    throw new UploadValidationError(
+      "Uploaded URL must belong to this project's Vercel Blob store."
+    );
+  }
+
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) {
+    throw new UploadValidationError(
+      `Uploaded image could not be retrieved from storage (HTTP ${res.status}).`
+    );
+  }
+
+  const arrayBuffer = await res.arrayBuffer();
+  const buffer = Buffer.from(arrayBuffer);
+
+  try {
+    const { format, width, height } = await decodeAndCheckImageBuffer(buffer);
+    const formatInfo = FORMAT_INFO[format];
+    const pathname = new URL(url).pathname.replace(/^\/+/, "");
+
+    return {
+      url,
+      key: pathname,
+      contentType: formatInfo.contentType,
+      width,
+      height,
+      bytes: buffer.length,
+      storage: "vercel-blob",
+    };
+  } catch (err) {
+    // Clean up invalid or unreadable blob so junk files are never kept
+    try {
+      await del(url);
+    } catch (delErr) {
+      console.error("[storage] Failed to delete invalid blob:", delErr);
+    }
+    throw err;
+  }
+}
+
+/**
+ * Decodes and verifies a raster image (WebP, PNG, or JPEG), enforces size
+ * and pixel bounds, and persists to durable storage (Vercel Blob when configured,
+ * or local disk ONLY in local non-serverless development).
+ */
+export async function validateAndStoreImage(
+  buffer: Buffer
+): Promise<UploadedImageResult> {
+  const { format } = await decodeAndCheckImageBuffer(buffer);
   const formatInfo = FORMAT_INFO[format];
 
   // Re-encode through sharp to strip metadata, auto-orient, and cap huge resolutions
@@ -127,7 +231,7 @@ export async function validateAndStoreImage(
 
   const safeKey = `proj-${Date.now()}-${crypto.randomBytes(8).toString("hex")}.${formatInfo.ext}`;
 
-  if (process.env.BLOB_READ_WRITE_TOKEN?.trim()) {
+  if (isBlobStorageConfigured()) {
     const blob = await put(`portfolio-uploads/${safeKey}`, normalizedBuffer, {
       access: "public",
       contentType: formatInfo.contentType,
@@ -143,6 +247,12 @@ export async function validateAndStoreImage(
       bytes: normalizedBuffer.length,
       storage: "vercel-blob",
     };
+  }
+
+  if (isServerlessRuntime() || process.env.NODE_ENV === "production") {
+    throw new StorageConfigError(
+      "Durable object storage is not configured. Connect a Vercel Blob store (BLOB_READ_WRITE_TOKEN) in your Vercel project settings."
+    );
   }
 
   const uploadsDir = getLocalUploadsDir();

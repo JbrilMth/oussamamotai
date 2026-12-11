@@ -20,6 +20,7 @@ import type {
   ProjectStatus,
 } from "@/lib/types";
 import { slugifyTitle } from "@/lib/validation";
+import { uploadAdminImage } from "./upload-client";
 
 interface ProjectEditorProps {
   project: Project | null;
@@ -77,7 +78,7 @@ export function ProjectEditor({
       ? slug.trim() || project.slug
       : project.slug;
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -85,54 +86,24 @@ export function ProjectEditor({
     setError(null);
     setUploadProgress(5);
 
-    const formData = new FormData();
-    formData.append("file", file);
-
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/api/admin/upload");
-
-    xhr.upload.onprogress = (event) => {
-      if (event.lengthComputable) {
-        const pct = Math.max(
-          5,
-          Math.min(95, Math.round((event.loaded / event.total) * 100))
-        );
-        setUploadProgress(pct);
-      }
-    };
-
-    xhr.onload = () => {
+    try {
+      const result = await uploadAdminImage(file, (pct) =>
+        setUploadProgress(pct)
+      );
+      // Only replace preview state after upload + verification succeed
+      setPreviewImage(result.url);
+      setPreviewWidth(result.width);
+      setPreviewHeight(result.height);
+      setMediaKind("website-screenshot");
+    } catch (err) {
+      // Keep the previous preview image intact on any failure
+      setUploadError(
+        err instanceof Error ? err.message : "Image upload failed."
+      );
+    } finally {
       setUploadProgress(null);
-      try {
-        const data = JSON.parse(xhr.responseText) as {
-          url?: string;
-          width?: number;
-          height?: number;
-          error?: string;
-        };
-        if (xhr.status >= 200 && xhr.status < 300 && data.url) {
-          setPreviewImage(data.url);
-          setPreviewWidth(typeof data.width === "number" ? data.width : null);
-          setPreviewHeight(
-            typeof data.height === "number" ? data.height : null
-          );
-          // Default replaced/uploaded previews to Website Screenshot so full pages are never cropped
-          setMediaKind("website-screenshot");
-          if (fileInputRef.current) fileInputRef.current.value = "";
-        } else {
-          setUploadError(data.error || "Image upload failed.");
-        }
-      } catch {
-        setUploadError("Unexpected server response during upload.");
-      }
-    };
-
-    xhr.onerror = () => {
-      setUploadProgress(null);
-      setUploadError("Network error while uploading image.");
-    };
-
-    xhr.send(formData);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+    }
   }
 
   async function submitWithStatus(targetStatus: ProjectStatus) {

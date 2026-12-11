@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
 import {
   MAX_UPLOAD_BYTES,
+  StorageConfigError,
   UploadValidationError,
   validateAndStoreImage,
 } from "@/lib/storage";
@@ -39,6 +40,11 @@ export async function POST(request: Request) {
     if (err instanceof UploadValidationError) {
       return NextResponse.json({ error: err.message }, { status: 400 });
     }
+    if (err instanceof StorageConfigError) {
+      console.error("[upload] Storage configuration error:", err.message);
+      return NextResponse.json({ error: err.message }, { status: 503 });
+    }
+    console.error("[upload] Failed to process uploaded image:", err);
     return NextResponse.json(
       { error: "Failed to process uploaded image." },
       { status: 500 }

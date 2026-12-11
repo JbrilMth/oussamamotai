@@ -5,6 +5,7 @@ import { Check, Loader2, Upload } from "lucide-react";
 import { useState } from "react";
 import type { SiteSettings } from "@/lib/types";
 import { toWhatsAppHref } from "@/lib/validation";
+import { uploadAdminImage } from "./upload-client";
 
 export function ContactSettingsForm({
   settings,
@@ -37,22 +38,15 @@ export function ContactSettingsForm({
     setError(null);
 
     try {
-      const formData = new FormData();
-      formData.append("file", file);
-      const res = await fetch("/api/admin/upload", {
-        method: "POST",
-        body: formData,
-      });
-      const data = (await res.json()) as { url?: string; error?: string };
-      if (!res.ok || !data.url) {
-        setError(data.error || "QR image upload failed.");
-      } else {
-        setWeChatQrImage(data.url);
-      }
-    } catch {
-      setError("Network error while uploading QR image.");
+      const result = await uploadAdminImage(file);
+      setWeChatQrImage(result.url);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "QR image upload failed."
+      );
     } finally {
       setUploadingQr(false);
+      e.target.value = "";
     }
   }
 
